@@ -503,23 +503,32 @@ window.addEventListener('keydown', () => sound.init(), { once: true });
 
 // ==================== 8 BALL POOL 3D ====================
 const poolContainer = document.getElementById('pool-container');
+const poolMenu = document.getElementById('pool-menu');
 const poolHud = document.getElementById('pool-hud');
 const poolGameover = document.getElementById('pool-gameover');
+let poolMode = 'cpu';
 
-function launchPool8Ball() {
-  sound.init();
+function openPoolMenu() {
   portalScreen.classList.add('hidden');
   poolContainer.classList.remove('hidden');
-  poolHud.classList.remove('hidden');
   poolGameover.classList.remove('active');
+  poolHud.classList.add('hidden');
   if (!poolGame) {
     poolGame = new Pool8BallGame(poolContainer, {
+      onNotice: (msg) => showFeedToast(msg),
       onHudUpdate: (s) => {
         const turnEl = document.getElementById('pl-turn');
-        turnEl.textContent = s.turn === 'player' ? 'YOUR TURN' : 'CPU TURN';
+        if (s.mode === 'pvp') {
+          turnEl.textContent = s.turn === 'player' ? 'PLAYER 1' : 'PLAYER 2';
+        } else {
+          turnEl.textContent = s.turn === 'player' ? 'YOUR TURN' : 'CPU TURN';
+        }
         turnEl.style.color = s.turn === 'player' ? '#10b981' : '#fbbf24';
-        document.getElementById('pl-p-pot').textContent = s.playerPotted;
-        document.getElementById('pl-c-pot').textContent = s.cpuPotted;
+        document.getElementById('pl-p2-label').textContent = s.mode === 'pvp' ? 'P2' : 'CPU';
+        const grpEl = document.getElementById('pl-group');
+        grpEl.textContent = s.playerGroup === 'solids' ? 'SOLIDS (1–7)' : (s.playerGroup === 'stripes' ? 'STRIPES (9–15)' : 'OPEN TABLE');
+        document.getElementById('pl-p-pot').textContent = `${s.playerPotted}/7`;
+        document.getElementById('pl-c-pot').textContent = `${s.cpuPotted}/7`;
         document.getElementById('pl-pow-pct').textContent = `${s.power}%`;
         document.getElementById('pl-pow-fill').style.width = `${s.power}%`;
       },
@@ -527,18 +536,34 @@ function launchPool8Ball() {
         poolHud.classList.add('hidden');
         poolGameover.classList.add('active');
         const t = document.getElementById('pl-go-title');
-        t.textContent = s.won ? 'YOU WIN! 🎱' : 'CPU WINS!';
-        t.style.color = s.won ? '#10b981' : '#ef4444';
+        if (s.mode === 'pvp') {
+          t.textContent = s.winner === 'P1' ? 'PLAYER 1 WINS! 🎱' : 'PLAYER 2 WINS! 🎱';
+          t.style.color = '#10b981';
+        } else {
+          t.textContent = s.won ? 'YOU WIN! 🎱' : 'CPU WINS!';
+          t.style.color = s.won ? '#10b981' : '#ef4444';
+        }
+        document.getElementById('pl-go-reason').textContent = s.reason || '';
         document.getElementById('pl-go-p').textContent = s.playerPotted;
         document.getElementById('pl-go-c').textContent = s.cpuPotted;
       },
     });
   }
-  poolGame.startMatch();
+  poolMenu.classList.add('active');
+}
+
+function startPoolMatch(mode) {
+  sound.init();
+  poolMode = mode;
+  poolMenu.classList.remove('active');
+  poolGameover.classList.remove('active');
+  poolHud.classList.remove('hidden');
+  poolGame.startMatch(mode);
 }
 
 function exitPoolToPortal() {
   if (poolGame) { poolGame.destroy(); poolGame = null; }
+  poolMenu.classList.remove('active');
   poolContainer.classList.add('hidden');
   poolHud.classList.add('hidden');
   poolGameover.classList.remove('active');
@@ -549,9 +574,14 @@ poolContainer.addEventListener('mousedown', (e) => { if (e.button === 0 && poolG
 window.addEventListener('mouseup', () => { if (poolGame && poolGame.running) poolGame.releaseShot(); });
 poolContainer.addEventListener('touchstart', (e) => { e.preventDefault(); if (poolGame && poolGame.running) poolGame.startCharge(); });
 window.addEventListener('touchend', () => { if (poolGame && poolGame.running) poolGame.releaseShot(); });
-document.getElementById('pl-retry-btn').addEventListener('click', launchPool8Ball);
+document.getElementById('pool-1p-btn').addEventListener('click', () => startPoolMatch('cpu'));
+document.getElementById('pool-2p-btn').addEventListener('click', () => startPoolMatch('pvp'));
+document.getElementById('pool-back-portal').addEventListener('click', exitPoolToPortal);
+document.getElementById('pl-retry-btn').addEventListener('click', () => startPoolMatch(poolMode));
 document.getElementById('pl-exit-btn').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-go-portal').addEventListener('click', exitPoolToPortal);
+document.getElementById('pl-rules-btn').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.add('active'));
+document.getElementById('pl-rules-close').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.remove('active'));
 
 initPortal((gameId) => {
   sound.init();
@@ -571,7 +601,7 @@ initPortal((gameId) => {
   } else if (gameId === 'snake-clash') {
     launchSnakeClash();
   } else if (gameId === 'pool-8ball') {
-    launchPool8Ball();
+    openPoolMenu();
   }
 }, showFeedToast);
 
