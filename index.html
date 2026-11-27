@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sofment Games — Play Free Online Games</title>
+  <link rel="icon" type="image/jpeg" href="/logo-3d.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #111116; color: #fff; overflow: hidden; }
+    .overlay:not(.active), .hidden { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Sofment Games Portal (Bento Arcade Hub) -->
+  <div id="portal-screen" class="portal-screen">
+    <header class="portal-topbar">
+      <div class="portal-topbar-inner">
+        <div class="portal-brand">
+          <img src="/logo-3d.jpg" alt="Sofment Games" class="brand-logo-img" />
+          <div class="brand-text">
+            <span class="brand-name">SOFMENT <span>GAMES</span></span>
+            <span class="brand-tag">ARCADE HUB</span>
+          </div>
+        </div>
+
+        <div class="portal-search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="portal-search" type="text" placeholder="Search games..." autocomplete="off" />
+        </div>
+
+        <div class="portal-top-right">
+          <div class="portal-stat-chip">🏆 Best: <strong id="portal-best-score">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-main">
+      <div class="portal-container">
+        <div class="portal-toolbar">
+          <div id="portal-categories" class="portal-pills"></div>
+          <span class="portal-count" id="portal-count">6 Games</span>
+        </div>
+
+        <section id="portal-grid" class="bento-grid"></section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Galaxy Striker 3D Container & Overlays -->
+  <div id="galaxy-container" class="hidden"></div>
+
+  <div id="galaxy-menu" class="overlay">
+    <div class="menu-card">
+      <button id="galaxy-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Galaxy <span>Striker</span></h1>
+      <p class="subtitle">Blast alien interceptors & asteroids, grab Triple Laser & Shield power-ups!</p>
+      <button id="galaxy-play-btn" class="btn-primary">LAUNCH MISSION</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="galaxy-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>WASD / Arrows</strong> or <strong>Mouse</strong> to Fly (Auto-Fire)</div>
+        <div><strong>Mobile:</strong> Drag anywhere to Fly & Shoot</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="galaxy-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="gs-score" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">STAGE</span><span id="gs-wave" class="stat-value" style="color:#f43f5e">1/3</span></div>
+      <div class="stat-pill"><span class="stat-label">LIVES</span><span id="gs-hp" class="stat-value">❤️❤️❤️❤️</span></div>
+    </div>
+    <div id="gs-boss-wrap" class="boss-bar-wrap hidden">
+      <div class="boss-label">⚠️ <span id="gs-boss-name">BOSS STRIKER</span></div>
+      <div class="boss-track"><div id="gs-boss-fill" class="boss-fill"></div></div>
+    </div>
+    <div class="hud-top-right">
+      <button id="gs-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+    </div>
+    <div id="gs-power-bar" class="powerup-bar"></div>
+    <div class="boost-container">
+      <div class="boost-label"><span id="gs-stage-name">Stage 1</span> <span id="gs-stage-pct">0%</span></div>
+      <div class="boost-track"><div id="gs-stage-fill" class="boost-fill" style="background:linear-gradient(90deg,#f43f5e,#fbbf24)"></div></div>
+    </div>
+  </div>
+
+  <div id="galaxy-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="gs-go-title" class="gameover-title">SHIP DESTROYED</h2>
+      <p id="gs-go-sub" class="subtitle">Mission ended in deep space</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="gs-go-score">0</strong></div>
+        <div class="summary-item"><span>Stage</span><strong id="gs-go-wave">1</strong></div>
+      </div>
+      <button id="galaxy-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="galaxy-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Stack Master 3D -->
+  <div id="stack-container" class="hidden"></div>
+  <div id="stack-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="sm-score" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">COMBO</span><span id="sm-combo" class="stat-value" style="color:#10b981">0</span></div>
+      <div class="stat-pill"><span class="stat-label">BEST</span><span id="sm-best" class="stat-value">0</span></div>
+    </div>
+    <div class="hud-top-right"><button id="sm-exit-btn" class="icon-btn">✕</button></div>
+    <div class="boost-container" style="text-align:center;color:#fff;font-weight:700;font-size:13px;">Click / Tap / Space to Drop Block</div>
+  </div>
+  <div id="stack-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">TOWER FELL!</h2>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="sm-go-score">0</strong></div>
+        <div class="summary-item"><span>Best</span><strong id="sm-go-best">0</strong></div>
+      </div>
+      <button id="sm-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="sm-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Cyber Ping 3D -->
+  <div id="ping-container" class="hidden"></div>
+  <div id="ping-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">YOU</span><span id="cp-p-score" class="stat-value" style="color:#00f5d4">0</span></div>
+      <div class="stat-pill"><span class="stat-label">CPU</span><span id="cp-ai-score" class="stat-value" style="color:#ff5a36">0</span></div>
+    </div>
+    <div class="hud-top-right"><button id="cp-exit-btn" class="icon-btn">✕</button></div>
+    <div class="boost-container" style="text-align:center;color:#fff;font-weight:700;font-size:13px;">Move Mouse / Drag to Paddle (First to 7)</div>
+  </div>
+  <div id="ping-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="cp-go-title" class="gameover-title">MATCH OVER</h2>
+      <div class="stats-summary">
+        <div class="summary-item"><span>You</span><strong id="cp-go-p">0</strong></div>
+        <div class="summary-item"><span>CPU</span><strong id="cp-go-ai">0</strong></div>
+      </div>
+      <button id="cp-retry-btn" class="btn-primary">REMATCH</button>
+      <button id="cp-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Block Puzzle Pro -->
+  <div id="block-screen" class="bp-screen hidden">
+    <div class="bp-topbar">
+      <button id="bp-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="bp-score" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">BEST</span><span id="bp-best" class="stat-value">0</span></div>
+    </div>
+    <div class="bp-board" id="bp-board"></div>
+    <div class="bp-tray" id="bp-tray"></div>
+  </div>
+  <div id="block-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">NO MOVES LEFT</h2>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="bp-go-score">0</strong></div>
+        <div class="summary-item"><span>Best</span><strong id="bp-go-best">0</strong></div>
+      </div>
+      <button id="bp-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="bp-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Snake Clash.io -->
+  <div id="snake-container" class="hidden"></div>
+  <div id="snake-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">LENGTH</span><span id="sc-len" class="stat-value" style="color:#00f5d4">8</span></div>
+      <div class="stat-pill"><span class="stat-label">KILLS</span><span id="sc-kills" class="stat-value">0</span></div>
+    </div>
+    <div class="hud-top-right"><button id="sc-exit-btn" class="icon-btn">✕</button></div>
+    <div class="boost-container" style="text-align:center;color:#fff;font-weight:700;font-size:13px;">Mouse / Touch to Steer • Click / Space to Boost</div>
+  </div>
+  <div id="snake-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">SNAKE ELIMINATED</h2>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Length</span><strong id="sc-go-len">0</strong></div>
+        <div class="summary-item"><span>Kills</span><strong id="sc-go-kills">0</strong></div>
+      </div>
+      <button id="sc-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="sc-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- 8 Ball Pool 3D -->
+  <div id="pool-container" class="hidden"></div>
+  <div id="pool-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">TURN</span><span id="pl-turn" class="stat-value" style="color:#10b981">YOUR TURN</span></div>
+      <div class="stat-pill"><span class="stat-label">YOU</span><span id="pl-p-pot" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">CPU</span><span id="pl-c-pot" class="stat-value" style="color:#fbbf24">0</span></div>
+    </div>
+    <div class="hud-top-right"><button id="pl-exit-btn" class="icon-btn">✕</button></div>
+    <div class="boost-container">
+      <div class="boost-label">🎱 SHOT POWER (Hold Click / Space) <span id="pl-pow-pct">0%</span></div>
+      <div class="boost-track"><div id="pl-pow-fill" class="boost-fill" style="width:0%;background:linear-gradient(90deg,#10b981,#fbbf24)"></div></div>
+    </div>
+  </div>
+  <div id="pool-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="pl-go-title" class="gameover-title">MATCH OVER</h2>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Your Pots</span><strong id="pl-go-p">0</strong></div>
+        <div class="summary-item"><span>CPU Pots</span><strong id="pl-go-c">0</strong></div>
+      </div>
+      <button id="pl-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="pl-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- 3D Game Canvas Container (Cubes by Sofment) -->
+  <div id="game-container" class="hidden"></div>
+
+  <!-- Neon Drift 3D Container & Overlays -->
+  <div id="neon-container" class="hidden"></div>
+
+  <div id="neon-menu" class="overlay">
+    <div class="menu-card neon-card">
+      <button id="neon-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Neon Drift <span>3D</span></h1>
+      <p class="subtitle">Dodge cyber traffic, collect nitro orbs, and drift at 250+ KM/H!</p>
+      <button id="neon-play-btn" class="btn-primary neon-btn">START RACE</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="neon-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>A/D</strong> or <strong>←/→</strong> to Steer • <strong>Space / W</strong> for Nitro</div>
+        <div><strong>Mobile:</strong> Drag Left/Right to Steer • Tap <strong>🔥</strong> for Nitro</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="neon-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill">
+        <span class="stat-label">SCORE</span>
+        <span id="nd-score" class="stat-value">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">SPEED</span>
+        <span id="nd-speed" class="stat-value" style="color:#ffb800">0 KM/H</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">DISTANCE</span>
+        <span id="nd-dist" class="stat-value">0m</span>
+      </div>
+    </div>
+    <div class="hud-top-right">
+      <button id="nd-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+    </div>
+    <div id="nd-shield-chip" class="powerup-bar"></div>
+    <div class="boost-container">
+      <div class="boost-label">🔥 NITRO <span id="nd-nitro-pct">100%</span></div>
+      <div class="boost-track">
+        <div id="nd-nitro-fill" class="boost-fill"></div>
+      </div>
+    </div>
+    <button id="nd-mobile-nitro" class="mobile-boost-btn">🔥</button>
+  </div>
+
+  <div id="neon-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">CRASHED!</h2>
+      <p class="subtitle">High-speed collision on the cyber highway</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="nd-go-score">0</strong></div>
+        <div class="summary-item"><span>Distance</span><strong id="nd-go-dist">0m</strong></div>
+      </div>
+      <button id="neon-retry-btn" class="btn-primary neon-btn">RACE AGAIN</button>
+      <button id="neon-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Cubes by Sofment Start Menu Overlay -->
+  <div id="start-screen" class="overlay">
+    <div class="menu-card">
+      <button id="back-portal-btn" class="back-link-btn">← Back to Sofment Games</button>
+      <div class="logo-row">
+        <div class="logo-cube c2">2</div>
+        <div class="logo-cube c4">4</div>
+        <div class="logo-cube c8">8</div>
+        <div class="logo-cube c2048">2048</div>
+      </div>
+      <h1 class="game-title">Cubes <span>by Sofment</span></h1>
+      <p class="subtitle">Collect cubes, merge to 2048, and devour smaller rivals!</p>
+
+      <div class="form-group">
+        <label for="player-name">Nickname</label>
+        <input id="player-name" type="text" maxlength="14" placeholder="Enter your name..." value="Player" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label>Cube Trim Skin</label>
+        <div id="skin-selector" class="skin-grid"></div>
+      </div>
+
+      <button id="play-btn" class="btn-primary">PLAY NOW</button>
+
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="menu-best-score">0</strong></span>
+        <span>Highest Cube: <strong id="menu-best-cube">2</strong></span>
+      </div>
+
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> Move mouse to steer • Hold <strong>Click / Space</strong> to Boost</div>
+        <div><strong>Mobile:</strong> Drag to steer • Tap <strong>⚡</strong> button to Boost</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill">
+        <span class="stat-label">SCORE</span>
+        <span id="hud-score" class="stat-value">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">MAX CUBE</span>
+        <span id="hud-max-cube" class="stat-value cube-badge">2</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">KILLS</span>
+        <span id="hud-kills" class="stat-value">0</span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="sound-btn" class="icon-btn" title="Toggle Sound">🔊</button>
+      <div class="leaderboard-card">
+        <div class="lb-title">LEADERBOARD</div>
+        <ol id="leaderboard-list" class="lb-list"></ol>
+      </div>
+    </div>
+
+    <div id="powerup-bar" class="powerup-bar"></div>
+
+    <div class="boost-container">
+      <div class="boost-label">⚡ BOOST <span id="boost-pct">100%</span></div>
+      <div class="boost-track">
+        <div id="boost-fill" class="boost-fill"></div>
+      </div>
+    </div>
+
+    <div class="minimap-wrap">
+      <canvas id="minimap" width="140" height="140"></canvas>
+    </div>
+
+    <button id="mobile-boost-btn" class="mobile-boost-btn">⚡</button>
+  </div>
+
+  <!-- Kill / Merge / Portal Toast Feed -->
+  <div id="kill-feed" class="kill-feed"></div>
+
+  <!-- Click to Start Prompt -->
+  <div id="click-start-prompt" class="click-start-prompt hidden">
+    <div class="click-start-pill">👆 Click or Tap anywhere to Start!</div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-screen" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">GAME OVER</h2>
+      <p id="gameover-reason" class="subtitle">You were eaten!</p>
+
+      <div class="stats-summary">
+        <div class="summary-item">
+          <span>Final Score</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-item">
+          <span>Highest Cube</span>
+          <strong id="go-max-cube">2</strong>
+        </div>
+        <div class="summary-item">
+          <span>Kills</span>
+          <strong id="go-kills">0</strong>
+        </div>
+        <div class="summary-item">
+          <span>Time Survived</span>
+          <strong id="go-time">0s</strong>
+        </div>
+      </div>
+
+      <button id="play-again-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="back-menu-btn" class="btn-secondary">Game Menu</button>
+      <button id="go-portal-btn" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
