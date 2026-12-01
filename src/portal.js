@@ -313,4 +313,37 @@ export function initPortal(onLaunchGame, onNotify) {
   renderCategories();
   syncBottomNav();
   renderGames();
+  initTrafficCounter();
+}
+
+async function initTrafficCounter() {
+  const el = document.getElementById('portal-visitors');
+  if (!el) return;
+  const countedKey = 'sofment_session_counted';
+  const localKey = 'sofment_local_visits';
+  const isNewSession = !sessionStorage.getItem(countedKey);
+
+  try {
+    const endpoint = isNewSession
+      ? 'https://api.counterapi.dev/v1/games-sofment-in/visitors/up'
+      : 'https://api.counterapi.dev/v1/games-sofment-in/visitors';
+    const res = await fetch(endpoint, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data?.count === 'number') {
+        sessionStorage.setItem(countedKey, '1');
+        localStorage.setItem(localKey, String(data.count));
+        el.textContent = data.count.toLocaleString();
+        return;
+      }
+    }
+  } catch { /* fallback to local count */ }
+
+  let localCount = Number(localStorage.getItem(localKey) || 0);
+  if (isNewSession || localCount === 0) {
+    localCount += 1;
+    localStorage.setItem(localKey, String(localCount));
+    sessionStorage.setItem(countedKey, '1');
+  }
+  el.textContent = localCount.toLocaleString();
 }

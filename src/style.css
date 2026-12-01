@@ -178,6 +178,15 @@ html, body {
   color: #ffb800;
 }
 
+.portal-stat-chip.visitor-chip {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.portal-stat-chip.visitor-chip strong {
+  color: #38bdf8;
+}
+
 .portal-main {
   flex: 1;
   overflow-y: auto;
