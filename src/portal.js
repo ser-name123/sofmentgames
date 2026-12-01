@@ -325,15 +325,15 @@ async function initTrafficCounter() {
 
   try {
     const endpoint = isNewSession
-      ? 'https://api.counterapi.dev/v1/games-sofment-in/visitors/up'
-      : 'https://api.counterapi.dev/v1/games-sofment-in/visitors';
+      ? 'https://abacus.jasoncameron.dev/hit/games-sofment-in/visitors'
+      : 'https://abacus.jasoncameron.dev/get/games-sofment-in/visitors';
     const res = await fetch(endpoint, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      if (typeof data?.count === 'number') {
+      if (typeof data?.value === 'number') {
         sessionStorage.setItem(countedKey, '1');
-        localStorage.setItem(localKey, String(data.count));
-        el.textContent = data.count.toLocaleString();
+        localStorage.setItem(localKey, String(data.value));
+        el.textContent = data.value.toLocaleString();
         return;
       }
     }
