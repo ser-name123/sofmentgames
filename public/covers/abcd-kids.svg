@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <linearGradient id="abg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#311042"/>
+      <stop offset="55%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#abg)"/>
+  <circle cx="150" cy="110" r="90" fill="#ec4899" opacity="0.2"/>
+  <circle cx="460" cy="290" r="105" fill="#fbbf24" opacity="0.18"/>
+  <g transform="translate(80,105) rotate(-8)">
+    <rect width="98" height="98" rx="22" fill="#f43f5e" stroke="#fda4af" stroke-width="4"/>
+    <text x="49" y="68" font-family="sans-serif" font-weight="900" font-size="56" fill="#fff" text-anchor="middle">A</text>
+  </g>
+  <g transform="translate(195,80) rotate(5)">
+    <rect width="98" height="98" rx="22" fill="#3b82f6" stroke="#93c5fd" stroke-width="4"/>
+    <text x="49" y="68" font-family="sans-serif" font-weight="900" font-size="56" fill="#fff" text-anchor="middle">B</text>
+  </g>
+  <g transform="translate(310,112) rotate(-5)">
+    <rect width="98" height="98" rx="22" fill="#10b981" stroke="#6ee7b7" stroke-width="4"/>
+    <text x="49" y="68" font-family="sans-serif" font-weight="900" font-size="56" fill="#fff" text-anchor="middle">C</text>
+  </g>
+  <g transform="translate(422,86) rotate(8)">
+    <rect width="98" height="98" rx="22" fill="#f59e0b" stroke="#fde68a" stroke-width="4"/>
+    <text x="49" y="68" font-family="sans-serif" font-weight="900" font-size="56" fill="#0f172a" text-anchor="middle">D</text>
+  </g>
+  <text x="300" y="305" font-family="sans-serif" font-weight="900" font-size="38" fill="#fde047" text-anchor="middle">🍎 A for Apple!</text>
+</svg>

@@ -1,4 +1,3 @@
-import './style.css';
 import { ARENA_HALF_SIZE, POWERUP_TYPES, SKINS } from './constants.js';
 import { CubesGame } from './game.js';
 import { NeonDriftGame } from './games/neonDrift.js';
@@ -8,6 +7,17 @@ import { CyberPingGame } from './games/cyberPing.js';
 import { BlockPuzzleGame } from './games/blockPuzzle.js';
 import { SnakeClashGame } from './games/snakeClash.js';
 import { Pool8BallGame } from './games/pool8Ball.js';
+import { LudoGame } from './games/ludoGame.js';
+import { SaapSidhiGame } from './games/saapSidhiGame.js';
+import { ChessGame } from './games/chessGame.js';
+import { TempleRunGame } from './games/templeRunGame.js';
+import { RagdollArchersGame } from './games/ragdollArchersGame.js';
+import { KidsMathGame } from './games/kidsMathGame.js';
+import { AbcdGame, ABCD_DATA } from './games/abcdGame.js';
+import { BloxdHopGame } from './games/bloxdHopGame.js';
+import { StrikeZoneFpsGame } from './games/strikeZoneFpsGame.js';
+import { WordsWondersGame } from './games/wordsWondersGame.js';
+import { MatchingMomentsGame } from './games/matchingMomentsGame.js';
 import { sound } from './audio.js';
 import { initPortal } from './portal.js';
 
@@ -49,6 +59,17 @@ let pingGame = null;
 let blockGame = null;
 let snakeGame = null;
 let poolGame = null;
+let ludoGame = null;
+let saapGame = null;
+let chessGame = null;
+let templeGame = null;
+let ragdollGame = null;
+let mathGame = null;
+let abcdGame = null;
+let bloxdGame = null;
+let fpsGame = null;
+let wowGame = null;
+let mmGame = null;
 const ndKeys = { left: false, right: false };
 const gsKeys = { left: false, right: false, up: false, down: false };
 
@@ -506,37 +527,94 @@ const poolContainer = document.getElementById('pool-container');
 const poolMenu = document.getElementById('pool-menu');
 const poolHud = document.getElementById('pool-hud');
 const poolGameover = document.getElementById('pool-gameover');
+const poolInviteBox = document.getElementById('pool-invite-box');
+const poolInviteUrl = document.getElementById('pool-invite-url');
+const poolInviteStatus = document.getElementById('pool-invite-status');
 let poolMode = 'cpu';
+let poolPeer = null;
+let poolConn = null;
+let poolChannel = null;
+
+function sendPoolNet(msg) {
+  if (poolConn && poolConn.open) {
+    try { poolConn.send(msg); } catch { }
+  }
+  if (poolChannel) {
+    try { poolChannel.postMessage({ sender: poolMode, msg }); } catch { }
+  }
+}
 
 function openPoolMenu() {
   portalScreen.classList.add('hidden');
   poolContainer.classList.remove('hidden');
   poolGameover.classList.remove('active');
   poolHud.classList.add('hidden');
+  poolInviteBox.classList.add('hidden');
   if (!poolGame) {
     poolGame = new Pool8BallGame(poolContainer, {
-      onNotice: (msg) => showFeedToast(msg),
+      onNotice: (msg) => {
+        showFeedToast(msg);
+        if (poolMode === 'online-host' && poolConn && poolConn.open) {
+          poolConn.send({ type: 'notice', msg });
+        }
+      },
       onHudUpdate: (s) => {
         const turnEl = document.getElementById('pl-turn');
         if (s.mode === 'pvp') {
           turnEl.textContent = s.turn === 'player' ? 'PLAYER 1' : 'PLAYER 2';
+        } else if (s.mode === 'online-host') {
+          turnEl.textContent = s.turn === 'player' ? 'YOUR TURN (P1)' : 'FRIEND (P2)';
+        } else if (s.mode === 'online-guest') {
+          turnEl.textContent = s.turn === 'p2' ? 'YOUR TURN (P2)' : 'HOST (P1)';
         } else {
           turnEl.textContent = s.turn === 'player' ? 'YOUR TURN' : 'CPU TURN';
         }
-        turnEl.style.color = s.turn === 'player' ? '#10b981' : '#fbbf24';
-        document.getElementById('pl-p2-label').textContent = s.mode === 'pvp' ? 'P2' : 'CPU';
+        const isMyTurn = (s.mode === 'online-guest' ? s.turn === 'p2' : s.turn === 'player');
+        turnEl.style.color = isMyTurn ? '#10b981' : '#fbbf24';
+        const p2Label = document.getElementById('pl-p2-label');
+        if (p2Label) p2Label.textContent = (s.mode === 'cpu') ? 'CPU' : 'P2';
         const grpEl = document.getElementById('pl-group');
-        grpEl.textContent = s.playerGroup === 'solids' ? 'SOLIDS (1–7)' : (s.playerGroup === 'stripes' ? 'STRIPES (9–15)' : 'OPEN TABLE');
+        grpEl.textContent = s.myGroup === 'solids' ? 'SOLIDS (1–7)' : (s.myGroup === 'stripes' ? 'STRIPES (9–15)' : 'OPEN TABLE');
         document.getElementById('pl-p-pot').textContent = `${s.playerPotted}/7`;
         document.getElementById('pl-c-pot').textContent = `${s.cpuPotted}/7`;
         document.getElementById('pl-pow-pct').textContent = `${s.power}%`;
         document.getElementById('pl-pow-fill').style.width = `${s.power}%`;
+        const timerEl = document.getElementById('pl-timer');
+        timerEl.textContent = `${s.shotTimer}s`;
+        timerEl.style.color = s.shotTimer <= 8 ? '#ef4444' : '#38bdf8';
+
+        const clockSec = document.getElementById('pl-clock-sec');
+        const clockFill = document.getElementById('pl-clock-fill');
+        if (clockSec && clockFill) {
+          clockSec.textContent = `${s.shotTimer}s`;
+          clockSec.style.color = s.shotTimer <= 8 ? '#ef4444' : '#38bdf8';
+          clockFill.style.width = `${Math.max(0, (s.shotTimer / 30) * 100)}%`;
+          clockFill.style.background = s.shotTimer <= 8
+            ? 'linear-gradient(90deg,#ef4444,#f97316)'
+            : 'linear-gradient(90deg,#10b981,#38bdf8)';
+        }
+
+        const rackEl = document.getElementById('pl-target-rack');
+        if (s.targetBalls && s.targetBalls.length > 0) {
+          rackEl.classList.remove('hidden');
+          rackEl.innerHTML = `<div class="pool-rack-title">TARGET</div>`;
+          for (const b of s.targetBalls) {
+            const chip = document.createElement('div');
+            chip.className = `pool-ball-chip ${b.striped ? 'striped' : ''}`;
+            chip.style.backgroundColor = b.color;
+            chip.innerHTML = `<span class="pool-ball-num">${b.num}</span>`;
+            rackEl.appendChild(chip);
+          }
+        } else {
+          rackEl.classList.add('hidden');
+          rackEl.innerHTML = '';
+        }
       },
       onGameOver: (s) => {
         poolHud.classList.add('hidden');
         poolGameover.classList.add('active');
         const t = document.getElementById('pl-go-title');
-        if (s.mode === 'pvp') {
+        if (s.mode === 'pvp' || s.mode === 'online-host' || s.mode === 'online-guest') {
           t.textContent = s.winner === 'P1' ? 'PLAYER 1 WINS! 🎱' : 'PLAYER 2 WINS! 🎱';
           t.style.color = '#10b981';
         } else {
@@ -552,6 +630,95 @@ function openPoolMenu() {
   poolMenu.classList.add('active');
 }
 
+function startPoolInviteHost() {
+  if (poolPeer) { poolPeer.destroy(); poolPeer = null; }
+  if (poolChannel) { poolChannel.close(); poolChannel = null; }
+
+  const roomId = `sofment-pool-${Math.random().toString(36).slice(2, 8)}`;
+  const inviteLink = `${window.location.origin}${window.location.pathname}?pool=${roomId}`;
+  poolInviteBox.classList.remove('hidden');
+  poolInviteUrl.value = inviteLink;
+  poolInviteStatus.textContent = '⏳ Waiting for Friend to join via link...';
+
+  // Fast-lane BroadcastChannel for same-browser 2-tab testing
+  poolChannel = new BroadcastChannel(roomId);
+  let started = false;
+  const startAsHost = () => {
+    if (started) return;
+    started = true;
+    poolInviteStatus.textContent = '✅ Friend connected! Starting match...';
+    poolGame.setNetSender(sendPoolNet);
+    startPoolMatch('online-host');
+  };
+
+  poolChannel.onmessage = (ev) => {
+    const d = ev.data;
+    if (!d || d.sender === 'online-host') return;
+    if (d.msg?.type === 'hello') {
+      startAsHost();
+    } else if (poolGame) {
+      poolGame.handleNetMessage(d.msg);
+    }
+  };
+
+  if (window.Peer) {
+    poolPeer = new window.Peer(roomId);
+    poolPeer.on('connection', (conn) => {
+      poolConn = conn;
+      conn.on('open', startAsHost);
+      conn.on('data', (data) => poolGame && poolGame.handleNetMessage(data));
+      conn.on('close', () => showFeedToast('⚠️ Friend disconnected.'));
+    });
+    poolPeer.on('error', () => {
+      // BroadcastChannel still works for local tabs
+    });
+  }
+}
+
+function joinPoolByRoomId(roomId) {
+  openPoolMenu();
+  poolInviteBox.classList.remove('hidden');
+  poolInviteUrl.value = window.location.href;
+  poolInviteStatus.textContent = '⏳ Connecting to Host...';
+
+  if (poolPeer) { poolPeer.destroy(); poolPeer = null; }
+  if (poolChannel) { poolChannel.close(); poolChannel = null; }
+
+  let joined = false;
+  const startAsGuest = () => {
+    if (joined) return;
+    joined = true;
+    poolInviteStatus.textContent = '✅ Connected! Joining table...';
+    poolGame.setNetSender(sendPoolNet);
+    startPoolMatch('online-guest');
+  };
+
+  // Same-browser fast-lane via BroadcastChannel
+  poolChannel = new BroadcastChannel(roomId);
+  poolChannel.onmessage = (ev) => {
+    const d = ev.data;
+    if (!d || d.sender === 'online-guest') return;
+    if (!joined) startAsGuest();
+    if (poolGame) poolGame.handleNetMessage(d.msg);
+  };
+  poolChannel.postMessage({ sender: 'online-guest', msg: { type: 'hello' } });
+
+  // Cross-device WebRTC via PeerJS
+  if (window.Peer) {
+    poolPeer = new window.Peer();
+    poolPeer.on('open', () => {
+      const conn = poolPeer.connect(roomId);
+      poolConn = conn;
+      conn.on('open', startAsGuest);
+      conn.on('data', (data) => {
+        if (!joined) startAsGuest();
+        if (poolGame) poolGame.handleNetMessage(data);
+      });
+      conn.on('close', () => showFeedToast('⚠️ Host disconnected.'));
+    });
+  }
+}
+
 function startPoolMatch(mode) {
   sound.init();
   poolMode = mode;
@@ -562,12 +729,17 @@ function startPoolMatch(mode) {
 }
 
 function exitPoolToPortal() {
+  if (poolPeer) { poolPeer.destroy(); poolPeer = null; poolConn = null; }
+  if (poolChannel) { poolChannel.close(); poolChannel = null; }
   if (poolGame) { poolGame.destroy(); poolGame = null; }
   poolMenu.classList.remove('active');
   poolContainer.classList.add('hidden');
   poolHud.classList.add('hidden');
   poolGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  if (window.location.search.includes('pool=')) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 }
 
 poolContainer.addEventListener('mousedown', (e) => { if (e.button === 0 && poolGame && poolGame.running) poolGame.startCharge(); });
@@ -575,13 +747,1210 @@ window.addEventListener('mouseup', () => { if (poolGame && poolGame.running) poo
 poolContainer.addEventListener('touchstart', (e) => { e.preventDefault(); if (poolGame && poolGame.running) poolGame.startCharge(); });
 window.addEventListener('touchend', () => { if (poolGame && poolGame.running) poolGame.releaseShot(); });
 document.getElementById('pool-1p-btn').addEventListener('click', () => startPoolMatch('cpu'));
+document.getElementById('pool-invite-btn').addEventListener('click', startPoolInviteHost);
 document.getElementById('pool-2p-btn').addEventListener('click', () => startPoolMatch('pvp'));
+document.getElementById('pool-copy-btn').addEventListener('click', () => {
+  navigator.clipboard?.writeText(poolInviteUrl.value);
+  const btn = document.getElementById('pool-copy-btn');
+  btn.textContent = 'Copied! ✅';
+  setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+});
 document.getElementById('pool-back-portal').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-retry-btn').addEventListener('click', () => startPoolMatch(poolMode));
 document.getElementById('pl-exit-btn').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-go-portal').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-rules-btn').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.add('active'));
 document.getElementById('pl-rules-close').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.remove('active'));
+
+// Auto-join if opened via ?pool=ROOM_ID invite link!
+const urlPoolRoom = new URLSearchParams(window.location.search).get('pool');
+if (urlPoolRoom) {
+  joinPoolByRoomId(urlPoolRoom);
+}
+
+// ==================== LUDO ROYAL ====================
+const ludoMenu = document.getElementById('ludo-menu');
+const ludoScreen = document.getElementById('ludo-screen');
+const ludoGameover = document.getElementById('ludo-gameover');
+const ludoInviteBox = document.getElementById('ludo-invite-box');
+const ludoInviteUrl = document.getElementById('ludo-invite-url');
+const ludoInviteStatus = document.getElementById('ludo-invite-status');
+let ludoMode = 'cpu';
+let ludoCount = 4;
+let ludoPeer = null;
+let ludoConns = [];
+let ludoChannel = null;
+let ludoPendingRoom = null;
+
+function sendLudoNet(msg) {
+  for (const c of ludoConns) {
+    if (c && c.open) { try { c.send(msg); } catch { } }
+  }
+  if (ludoChannel) { try { ludoChannel.postMessage({ sender: ludoMode, msg }); } catch { } }
+}
+
+function openLudoMenu() {
+  portalScreen.classList.add('hidden');
+  ludoScreen.classList.add('hidden');
+  ludoGameover.classList.remove('active');
+  ludoInviteBox.classList.add('hidden');
+  document.getElementById('ludo-local-picker').classList.add('hidden');
+  document.getElementById('ludo-online-setup').classList.add('hidden');
+  document.getElementById('ludo-join-box').classList.add('hidden');
+  if (!ludoGame) {
+    ludoGame = new LudoGame(document.getElementById('ludo-canvas'), {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        const tEl = document.getElementById('ld-turn');
+        tEl.textContent = s.turnName;
+        tEl.style.color = s.turnColor;
+        const ldTimer = document.getElementById('ld-timer');
+        if (ldTimer) {
+          ldTimer.textContent = `${s.turnTimer}s`;
+          ldTimer.style.color = s.turnTimer <= 8 ? '#ef4444' : '#38bdf8';
+        }
+
+        const cubeEl = document.getElementById('ld-dice-cube');
+        if (cubeEl) {
+          cubeEl.className = s.rolling
+            ? 'ludo-dice-cube rolling'
+            : `ludo-dice-cube show-${s.dice}`;
+        }
+
+        document.getElementById('ld-status').textContent = s.rolling
+          ? 'Rolling...'
+          : (s.phase === 'roll' ? (s.canRoll ? 'Your Roll!' : 'Wait...') : 'Pick Token!');
+        const rollBtn = document.getElementById('ld-roll-btn');
+        rollBtn.disabled = !s.canRoll;
+        rollBtn.style.opacity = s.canRoll ? '1' : '0.45';
+      },
+      onGameOver: (s) => {
+        ludoGameover.classList.add('active');
+        document.getElementById('ld-go-title').textContent = `${s.winner.toUpperCase()} WINS! 🏆`;
+      },
+    });
+  }
+  ludoMenu.classList.add('active');
+}
+
+function startLudoMatch(mode, playerCount = 4, names = null, mySeat = 0) {
+  sound.init();
+  ludoMode = mode;
+  ludoCount = playerCount;
+  ludoMenu.classList.remove('active');
+  ludoGameover.classList.remove('active');
+  ludoScreen.classList.remove('hidden');
+  ludoGame.startMatch(mode, playerCount, names, mySeat);
+}
+
+function startLudoInviteHost(targetCount, hostName) {
+  if (ludoPeer) { ludoPeer.destroy(); ludoPeer = null; }
+  if (ludoChannel) { ludoChannel.close(); ludoChannel = null; }
+  ludoConns = [];
+
+  const seatOrder = targetCount === 2 ? [0, 2] : (targetCount === 3 ? [0, 1, 2] : [0, 1, 2, 3]);
+  const names = ['Red', 'Green', 'Yellow', 'Blue'];
+  names[0] = hostName || 'Player 1';
+  const joinedList = [{ seat: 0, name: names[0] }];
+  let matchStarted = false;
+
+  const roomId = `sofment-ludo-${Math.random().toString(36).slice(2, 8)}`;
+  const link = `${window.location.origin}${window.location.pathname}?ludo=${roomId}`;
+  document.getElementById('ludo-online-setup').classList.add('hidden');
+  ludoInviteBox.classList.remove('hidden');
+  ludoInviteUrl.value = link;
+
+  const updateLobbyUI = () => {
+    ludoInviteStatus.textContent = `⏳ Waiting: ${joinedList.length}/${targetCount} players joined...`;
+    document.getElementById('ludo-lobby-players').textContent =
+      'Joined: ' + joinedList.map((p) => p.name).join(', ');
+  };
+  updateLobbyUI();
+
+  const handlePlayerJoin = (guestName, sendBackFn) => {
+    if (matchStarted || joinedList.length >= targetCount) return;
+    const seat = seatOrder[joinedList.length];
+    const cleanName = (guestName || `Player ${joinedList.length + 1}`).trim();
+    names[seat] = cleanName;
+    joinedList.push({ seat, name: cleanName });
+    updateLobbyUI();
+
+    sendBackFn({ type: 'welcome', mySeat: seat, targetCount, names, joined: joinedList });
+    sendLudoNet({ type: 'lobby', targetCount, joined: joinedList });
+
+    if (joinedList.length >= targetCount) {
+      matchStarted = true;
+      ludoInviteStatus.textContent = '✅ All players joined! Starting...';
+      ludoGame.setNetSender(sendLudoNet);
+      sendLudoNet({ type: 'start', playerCount: targetCount, names });
+      setTimeout(() => startLudoMatch('online-host', targetCount, names, 0), 400);
+    }
+  };
+
+  ludoChannel = new BroadcastChannel(roomId);
+  ludoChannel.onmessage = (ev) => {
+    const d = ev.data;
+    if (!d || d.sender === 'online-host') return;
+    if (d.msg?.type === 'join') {
+      handlePlayerJoin(d.msg.name, (m) => ludoChannel.postMessage({ sender: 'online-host', msg: m }));
+    } else if (ludoGame && matchStarted) {
+      ludoGame.handleNetMessage(d.msg);
+    }
+  };
+
+  if (window.Peer) {
+    ludoPeer = new window.Peer(roomId);
+    ludoPeer.on('connection', (conn) => {
+      ludoConns.push(conn);
+      conn.on('data', (data) => {
+        if (data?.type === 'join') {
+          handlePlayerJoin(data.name, (m) => conn.open && conn.send(m));
+        } else if (ludoGame && matchStarted) {
+          ludoGame.handleNetMessage(data);
+        }
+      });
+    });
+  }
+}
+
+function promptJoinLudo(roomId) {
+  openLudoMenu();
+  ludoPendingRoom = roomId;
+  document.getElementById('ludo-join-box').classList.remove('hidden');
+}
+
+function connectLudoAsGuest(roomId, guestName) {
+  document.getElementById('ludo-join-box').classList.add('hidden');
+  ludoInviteBox.classList.remove('hidden');
+  ludoInviteUrl.value = window.location.href;
+  ludoInviteStatus.textContent = '⏳ Joining room...';
+
+  if (ludoPeer) { ludoPeer.destroy(); ludoPeer = null; }
+  if (ludoChannel) { ludoChannel.close(); ludoChannel = null; }
+  ludoConns = [];
+
+  let mySeat = null;
+  let started = false;
+
+  const onHostMsg = (msg) => {
+    if (!msg) return;
+    if (msg.type === 'welcome' && mySeat === null) {
+      mySeat = msg.mySeat;
+      ludoInviteStatus.textContent = `✅ Joined! Waiting for other players (${msg.joined.length}/${msg.targetCount})...`;
+      document.getElementById('ludo-lobby-players').textContent = 'Joined: ' + msg.joined.map((p) => p.name).join(', ');
+    } else if (msg.type === 'lobby') {
+      ludoInviteStatus.textContent = `⏳ Waiting: ${msg.joined.length}/${msg.targetCount} players joined...`;
+      document.getElementById('ludo-lobby-players').textContent = 'Joined: ' + msg.joined.map((p) => p.name).join(', ');
+    } else if (msg.type === 'start' && !started) {
+      started = true;
+      ludoGame.setNetSender(sendLudoNet);
+      startLudoMatch('online-guest', msg.playerCount, msg.names, mySeat ?? 2);
+    } else if (ludoGame && started) {
+      ludoGame.handleNetMessage(msg);
+    }
+  };
+
+  ludoChannel = new BroadcastChannel(roomId);
+  ludoChannel.onmessage = (ev) => {
+    const d = ev.data;
+    if (!d || d.sender === 'online-guest') return;
+    onHostMsg(d.msg);
+  };
+  ludoChannel.postMessage({ sender: 'online-guest', msg: { type: 'join', name: guestName } });
+
+  if (window.Peer) {
+    ludoPeer = new window.Peer();
+    ludoPeer.on('open', () => {
+      const conn = ludoPeer.connect(roomId);
+      ludoConns = [conn];
+      conn.on('open', () => conn.send({ type: 'join', name: guestName }));
+      conn.on('data', onHostMsg);
+    });
+  }
+}
+
+function exitLudoToPortal() {
+  if (ludoPeer) { ludoPeer.destroy(); ludoPeer = null; }
+  ludoConns = [];
+  if (ludoChannel) { ludoChannel.close(); ludoChannel = null; }
+  if (ludoGame) { ludoGame.destroy(); ludoGame = null; }
+  ludoMenu.classList.remove('active');
+  ludoScreen.classList.add('hidden');
+  ludoGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+  if (window.location.search.includes('ludo=')) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+
+document.getElementById('ludo-cpu-btn').addEventListener('click', () => startLudoMatch('cpu', 4));
+document.getElementById('ludo-invite-btn').addEventListener('click', () => {
+  document.getElementById('ludo-local-picker').classList.add('hidden');
+  ludoInviteBox.classList.add('hidden');
+  document.getElementById('ludo-online-setup').classList.toggle('hidden');
+});
+document.querySelectorAll('.ludo-online-count-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const hName = document.getElementById('ludo-host-name').value.trim() || 'Player 1';
+    startLudoInviteHost(Number(btn.dataset.count), hName);
+  });
+});
+document.getElementById('ludo-join-submit').addEventListener('click', () => {
+  const gName = document.getElementById('ludo-guest-name').value.trim() || 'Friend';
+  if (ludoPendingRoom) connectLudoAsGuest(ludoPendingRoom, gName);
+});
+document.getElementById('ludo-local-btn').addEventListener('click', () => {
+  ludoInviteBox.classList.add('hidden');
+  document.getElementById('ludo-online-setup').classList.add('hidden');
+  document.getElementById('ludo-local-picker').classList.toggle('hidden');
+});
+document.querySelectorAll('.ludo-count-btn').forEach((btn) => {
+  btn.addEventListener('click', () => startLudoMatch('local', Number(btn.dataset.count)));
+});
+document.getElementById('ludo-copy-btn').addEventListener('click', () => {
+  navigator.clipboard?.writeText(ludoInviteUrl.value);
+  const b = document.getElementById('ludo-copy-btn');
+  b.textContent = 'Copied! ✅';
+  setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+});
+document.getElementById('ld-roll-btn').addEventListener('click', () => ludoGame && ludoGame.rollDice());
+document.getElementById('ludo-back-portal').addEventListener('click', exitLudoToPortal);
+document.getElementById('ludo-exit-btn').addEventListener('click', exitLudoToPortal);
+document.getElementById('ld-retry-btn').addEventListener('click', () => startLudoMatch(ludoMode, ludoCount));
+document.getElementById('ld-go-portal').addEventListener('click', exitLudoToPortal);
+
+const urlLudoRoom = new URLSearchParams(window.location.search).get('ludo');
+if (urlLudoRoom) {
+  promptJoinLudo(urlLudoRoom);
+}
+
+// ==================== SAAP SIDHI ROYAL ====================
+const saapMenu = document.getElementById('saap-menu');
+const saapScreen = document.getElementById('saap-screen');
+const saapGameover = document.getElementById('saap-gameover');
+let saapMode = 'cpu';
+let saapCount = 2;
+
+function openSaapMenu() {
+  portalScreen.classList.add('hidden');
+  saapScreen.classList.add('hidden');
+  saapGameover.classList.remove('active');
+  document.getElementById('saap-count-picker').classList.add('hidden');
+  if (!saapGame) {
+    saapGame = new SaapSidhiGame(document.getElementById('saap-canvas'), {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        const tEl = document.getElementById('ss-turn');
+        tEl.textContent = s.turnName;
+        tEl.style.color = s.turnColor;
+        document.getElementById('ss-pos').textContent = s.pos;
+        const ssTimer = document.getElementById('ss-timer');
+        ssTimer.textContent = `${s.turnTimer}s`;
+        ssTimer.style.color = s.turnTimer <= 8 ? '#ef4444' : '#38bdf8';
+
+        const cubeEl = document.getElementById('ss-dice-cube');
+        if (cubeEl) {
+          cubeEl.className = s.rolling ? 'ludo-dice-cube rolling' : `ludo-dice-cube show-${s.dice}`;
+        }
+        const rollBtn = document.getElementById('ss-roll-btn');
+        rollBtn.disabled = !s.canRoll;
+        rollBtn.style.opacity = s.canRoll ? '1' : '0.45';
+      },
+      onGameOver: (s) => {
+        saapGameover.classList.add('active');
+        document.getElementById('ss-go-title').textContent = `${s.winner.toUpperCase()} WINS! 🏆`;
+      },
+    });
+  }
+  saapMenu.classList.add('active');
+}
+
+function startSaapMatch(mode, count) {
+  sound.init();
+  saapMode = mode;
+  saapCount = count;
+  saapMenu.classList.remove('active');
+  saapGameover.classList.remove('active');
+  saapScreen.classList.remove('hidden');
+  saapGame.startMatch(mode, count);
+}
+
+function exitSaapToPortal() {
+  if (saapGame) { saapGame.destroy(); saapGame = null; }
+  saapMenu.classList.remove('active');
+  saapScreen.classList.add('hidden');
+  saapGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('saap-cpu-btn').addEventListener('click', () => {
+  saapMode = 'cpu';
+  document.getElementById('saap-picker-title').textContent = 'SELECT TOTAL PLAYERS (YOU + CPU):';
+  document.getElementById('saap-count-picker').classList.remove('hidden');
+});
+document.getElementById('saap-local-btn').addEventListener('click', () => {
+  saapMode = 'local';
+  document.getElementById('saap-picker-title').textContent = 'SELECT PLAYERS (SAME DEVICE):';
+  document.getElementById('saap-count-picker').classList.remove('hidden');
+});
+document.querySelectorAll('.saap-count-btn').forEach((btn) => {
+  btn.addEventListener('click', () => startSaapMatch(saapMode, Number(btn.dataset.count)));
+});
+document.getElementById('ss-roll-btn').addEventListener('click', () => saapGame && saapGame.rollDice());
+document.getElementById('saap-back-portal').addEventListener('click', exitSaapToPortal);
+document.getElementById('saap-exit-btn').addEventListener('click', exitSaapToPortal);
+document.getElementById('ss-retry-btn').addEventListener('click', () => startSaapMatch(saapMode, saapCount));
+document.getElementById('ss-go-portal').addEventListener('click', exitSaapToPortal);
+
+// ==================== CHESS ROYAL ====================
+const chessMenu = document.getElementById('chess-menu');
+const chessScreen = document.getElementById('chess-screen');
+const chessGameover = document.getElementById('chess-gameover');
+let chessMode = 'cpu';
+
+function openChessMenu() {
+  portalScreen.classList.add('hidden');
+  chessScreen.classList.add('hidden');
+  chessGameover.classList.remove('active');
+  if (!chessGame) {
+    chessGame = new ChessGame(document.getElementById('chess-canvas'), {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        const tEl = document.getElementById('ch-turn');
+        tEl.textContent = s.turnName;
+        tEl.style.color = s.turnColor;
+        const chTimer = document.getElementById('ch-timer');
+        chTimer.textContent = `${s.turnTimer}s`;
+        chTimer.style.color = s.turnTimer <= 8 ? '#ef4444' : '#38bdf8';
+        document.getElementById('ch-status').textContent = s.status;
+      },
+      onGameOver: (s) => {
+        chessGameover.classList.add('active');
+        document.getElementById('ch-go-title').textContent = s.title;
+        document.getElementById('ch-go-sub').textContent = s.sub;
+      },
+    });
+  }
+  chessMenu.classList.add('active');
+}
+
+function startChessMatch(mode) {
+  sound.init();
+  chessMode = mode;
+  chessMenu.classList.remove('active');
+  chessGameover.classList.remove('active');
+  chessScreen.classList.remove('hidden');
+  chessGame.startMatch(mode);
+}
+
+function exitChessToPortal() {
+  if (chessGame) { chessGame.destroy(); chessGame = null; }
+  chessMenu.classList.remove('active');
+  chessScreen.classList.add('hidden');
+  chessGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('chess-cpu-btn').addEventListener('click', () => startChessMatch('cpu'));
+document.getElementById('chess-local-btn').addEventListener('click', () => startChessMatch('local'));
+document.getElementById('chess-back-portal').addEventListener('click', exitChessToPortal);
+document.getElementById('chess-exit-btn').addEventListener('click', exitChessToPortal);
+document.getElementById('chess-retry-btn').addEventListener('click', () => startChessMatch(chessMode));
+document.getElementById('chess-go-portal').addEventListener('click', exitChessToPortal);
+
+// ==================== TEMPLE RUNNER 3D ====================
+const templeContainer = document.getElementById('temple-container');
+const templeMenu = document.getElementById('temple-menu');
+const templeHud = document.getElementById('temple-hud');
+const templeGameover = document.getElementById('temple-gameover');
+
+function openTempleMenu() {
+  portalScreen.classList.add('hidden');
+  templeContainer.classList.remove('hidden');
+  templeHud.classList.add('hidden');
+  templeGameover.classList.remove('active');
+  document.getElementById('temple-best-score').textContent = localStorage.getItem('tr_best_score') || '0';
+  if (!templeGame) {
+    templeGame = new TempleRunGame(templeContainer, {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        document.getElementById('tr-score').textContent = s.score;
+        document.getElementById('tr-coins').textContent = s.coins;
+        document.getElementById('tr-dist').textContent = `${s.distance}m`;
+        const bar = document.getElementById('tr-power-bar');
+        bar.innerHTML = '';
+        if (s.shield > 0) bar.innerHTML += `<div class="powerup-chip">🛡️ ${s.shield.toFixed(1)}s</div>`;
+        if (s.magnet > 0) bar.innerHTML += `<div class="powerup-chip">🧲 ${s.magnet.toFixed(1)}s</div>`;
+        if (s.boost > 0) bar.innerHTML += `<div class="powerup-chip">⚡ ${s.boost.toFixed(1)}s</div>`;
+      },
+      onGameOver: (s) => {
+        templeHud.classList.add('hidden');
+        templeGameover.classList.add('active');
+        document.getElementById('tr-go-score').textContent = s.score;
+        document.getElementById('tr-go-coins').textContent = s.coins;
+        const prev = Number(localStorage.getItem('tr_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('tr_best_score', String(s.score));
+      },
+    });
+  }
+  templeMenu.classList.add('active');
+}
+
+function startTempleRun() {
+  sound.init();
+  templeMenu.classList.remove('active');
+  templeGameover.classList.remove('active');
+  templeHud.classList.remove('hidden');
+  templeGame.startMatch();
+}
+
+function exitTempleToPortal() {
+  if (templeGame) { templeGame.destroy(); templeGame = null; }
+  templeContainer.classList.add('hidden');
+  templeMenu.classList.remove('active');
+  templeHud.classList.add('hidden');
+  templeGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('temple-play-btn').addEventListener('click', startTempleRun);
+document.getElementById('temple-retry-btn').addEventListener('click', startTempleRun);
+document.getElementById('temple-back-portal').addEventListener('click', exitTempleToPortal);
+document.getElementById('tr-exit-btn').addEventListener('click', exitTempleToPortal);
+document.getElementById('temple-go-portal').addEventListener('click', exitTempleToPortal);
+
+let trTouchStart = null;
+window.addEventListener('touchstart', (e) => {
+  if (templeGame && templeGame.running && e.touches.length > 0) {
+    trTouchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+}, { passive: true });
+window.addEventListener('touchend', (e) => {
+  if (!trTouchStart || !templeGame || !templeGame.running || e.changedTouches.length === 0) return;
+  const dx = e.changedTouches[0].clientX - trTouchStart.x;
+  const dy = e.changedTouches[0].clientY - trTouchStart.y;
+  trTouchStart = null;
+  if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+  if (Math.abs(dx) > Math.abs(dy)) templeGame.moveLane(dx > 0 ? 1 : -1);
+  else if (dy < 0) templeGame.jump();
+  else templeGame.slide();
+}, { passive: true });
+
+// ==================== RAGDOLL ARCHERS ====================
+const ragdollScreen = document.getElementById('ragdoll-screen');
+const ragdollMenu = document.getElementById('ragdoll-menu');
+const ragdollGameover = document.getElementById('ragdoll-gameover');
+let ragdollMode = 'cpu';
+
+function openRagdollMenu() {
+  portalScreen.classList.add('hidden');
+  ragdollScreen.classList.add('hidden');
+  ragdollGameover.classList.remove('active');
+  document.getElementById('ragdoll-best-score').textContent = localStorage.getItem('ra_best_score') || '0';
+  if (!ragdollGame) {
+    ragdollGame = new RagdollArchersGame(document.getElementById('ragdoll-canvas'), {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        const hpEl = document.getElementById('ra-hp');
+        hpEl.textContent = s.hp;
+        hpEl.style.color = s.hp > 40 ? '#22c55e' : '#ef4444';
+        document.getElementById('ra-wave').textContent = s.wave;
+        document.getElementById('ra-score').textContent = s.score;
+      },
+      onGameOver: (s) => {
+        ragdollGameover.classList.add('active');
+        document.getElementById('ra-go-title').textContent = s.title;
+        document.getElementById('ra-go-sub').textContent = s.sub;
+        document.getElementById('ra-go-score').textContent = s.score;
+        const prev = Number(localStorage.getItem('ra_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('ra_best_score', String(s.score));
+      },
+    });
+  }
+  ragdollMenu.classList.add('active');
+}
+
+function startRagdollMatch(mode) {
+  sound.init();
+  ragdollMode = mode;
+  ragdollMenu.classList.remove('active');
+  ragdollGameover.classList.remove('active');
+  ragdollScreen.classList.remove('hidden');
+  ragdollGame.startMatch(mode);
+}
+
+function exitRagdollToPortal() {
+  if (ragdollGame) { ragdollGame.destroy(); ragdollGame = null; }
+  ragdollMenu.classList.remove('active');
+  ragdollScreen.classList.add('hidden');
+  ragdollGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('ragdoll-cpu-btn').addEventListener('click', () => startRagdollMatch('cpu'));
+document.getElementById('ragdoll-2p-btn').addEventListener('click', () => startRagdollMatch('2p'));
+document.getElementById('ragdoll-back-portal').addEventListener('click', exitRagdollToPortal);
+document.getElementById('ra-exit-btn').addEventListener('click', exitRagdollToPortal);
+document.getElementById('ragdoll-retry-btn').addEventListener('click', () => startRagdollMatch(ragdollMode));
+document.getElementById('ragdoll-go-portal').addEventListener('click', exitRagdollToPortal);
+
+// ==================== MATH POP KIDS ====================
+const mathMenu = document.getElementById('math-menu');
+const mathScreen = document.getElementById('math-screen');
+const mathGameover = document.getElementById('math-gameover');
+let mathMode = 'addsub';
+
+function openMathMenu() {
+  portalScreen.classList.add('hidden');
+  mathScreen.classList.add('hidden');
+  mathGameover.classList.remove('active');
+  document.getElementById('math-best-score').textContent = localStorage.getItem('km_best_score') || '0';
+  if (!mathGame) {
+    mathGame = new KidsMathGame({
+      onUpdate: (s) => {
+        document.getElementById('km-score').textContent = s.score;
+        document.getElementById('km-streak').textContent = `🔥${s.streak}`;
+        document.getElementById('km-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
+        document.getElementById('km-level').textContent = s.gradeLabel;
+
+        if (s.question) {
+          document.getElementById('km-visual').textContent = s.question.visual || '';
+          document.getElementById('km-question').textContent = s.question.text;
+          const choicesEl = document.getElementById('km-choices');
+          if (choicesEl.dataset.qid !== String(s.question.qId)) {
+            choicesEl.dataset.qid = String(s.question.qId);
+            document.getElementById('km-feedback').textContent = '';
+            choicesEl.innerHTML = '';
+            s.question.choices.forEach((val, idx) => {
+              const btn = document.createElement('button');
+              btn.className = `math-opt-btn c${idx}`;
+              btn.textContent = val;
+              btn.addEventListener('click', () => mathGame.handleAnswer(val));
+              choicesEl.appendChild(btn);
+            });
+          }
+        }
+      },
+      onFeedback: (fb) => {
+        const fEl = document.getElementById('km-feedback');
+        const cardEl = document.getElementById('km-card');
+        fEl.textContent = fb.msg;
+        fEl.style.color = fb.ok ? '#4ade80' : '#fbbf24';
+
+        cardEl.classList.remove('celebrate', 'shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add(fb.ok ? 'celebrate' : 'shake');
+
+        if (fb.ok) {
+          const layer = document.getElementById('km-confetti');
+          const icons = ['🎉', '⭐', '✨', '🌟', '🎈', '🥳'];
+          for (let i = 0; i < 18; i++) {
+            const sp = document.createElement('span');
+            sp.className = 'math-confetti-piece';
+            sp.textContent = icons[i % icons.length];
+            sp.style.left = '50%';
+            sp.style.top = '42%';
+            sp.style.setProperty('--tx', `${(Math.random() - 0.5) * 340}px`);
+            sp.style.setProperty('--ty', `${-80 - Math.random() * 220}px`);
+            sp.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+            layer.appendChild(sp);
+            setTimeout(() => sp.remove(), 1100);
+          }
+        }
+
+        document.querySelectorAll('#km-choices .math-opt-btn').forEach((btn) => {
+          const v = Number(btn.textContent);
+          if (v === fb.ans) btn.classList.add('correct');
+          else if (!fb.ok && v === fb.chosen) btn.classList.add('wrong-picked');
+          else btn.classList.add('wrong');
+        });
+      },
+      onGameOver: (s) => {
+        mathGameover.classList.add('active');
+        document.getElementById('km-go-score').textContent = s.score;
+        document.getElementById('km-go-solved').textContent = s.answered;
+        const prev = Number(localStorage.getItem('km_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('km_best_score', String(s.score));
+      },
+    });
+  }
+  mathMenu.classList.add('active');
+}
+
+function startMathMatch(mode) {
+  sound.init();
+  mathMode = mode;
+  mathMenu.classList.remove('active');
+  mathGameover.classList.remove('active');
+  mathScreen.classList.remove('hidden');
+  document.getElementById('km-choices').dataset.qid = '';
+  mathGame.startMatch(mode);
+}
+
+function exitMathToPortal() {
+  if (mathGame) { mathGame.destroy(); mathGame = null; }
+  mathMenu.classList.remove('active');
+  mathScreen.classList.add('hidden');
+  mathGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.querySelectorAll('.math-class-btn').forEach((btn) => {
+  btn.addEventListener('click', () => startMathMatch(btn.dataset.grade));
+});
+document.getElementById('km-speak-btn').addEventListener('click', () => mathGame && mathGame.repeatQuestion());
+document.getElementById('math-back-portal').addEventListener('click', exitMathToPortal);
+document.getElementById('math-exit-btn').addEventListener('click', exitMathToPortal);
+document.getElementById('math-retry-btn').addEventListener('click', () => startMathMatch(mathMode));
+document.getElementById('math-go-portal').addEventListener('click', exitMathToPortal);
+
+// ==================== ABCD PHONICS KIDS ====================
+const abcdMenu = document.getElementById('abcd-menu');
+const abcdScreen = document.getElementById('abcd-screen');
+const abcdGameover = document.getElementById('abcd-gameover');
+let abcdMode = 'quiz';
+let abcdGrade = 'nursery';
+
+function openAbcdMenu() {
+  portalScreen.classList.add('hidden');
+  abcdScreen.classList.add('hidden');
+  abcdGameover.classList.remove('active');
+  document.getElementById('abcd-best-score').textContent = localStorage.getItem('ab_best_score') || '0';
+  if (!abcdGame) {
+    abcdGame = new AbcdGame({
+      onUpdate: (s) => {
+        const hudQuiz = document.getElementById('ab-hud-quiz');
+        const choicesEl = document.getElementById('ab-choices');
+        const gridEl = document.getElementById('ab-learn-grid');
+
+        if (s.mode === 'learn') {
+          hudQuiz.classList.add('hidden');
+          choicesEl.classList.add('hidden');
+          gridEl.classList.remove('hidden');
+          document.getElementById('ab-learn-nav').classList.remove('hidden');
+          document.getElementById('ab-badge').textContent = 'Learn A to Z';
+          document.getElementById('ab-visual').textContent = s.item.emoji;
+          document.getElementById('ab-question').textContent = `${s.item.letter} ${s.item.letter.toLowerCase()} — ${s.item.word}`;
+          document.getElementById('ab-feedback').textContent = '';
+
+          gridEl.innerHTML = '';
+          ABCD_DATA.forEach((it, idx) => {
+            const b = document.createElement('button');
+            b.className = `abcd-letter-pill ${idx === s.learnIdx ? 'active' : ''}`;
+            b.textContent = it.letter;
+            b.addEventListener('click', () => abcdGame.selectLearnLetter(idx));
+            gridEl.appendChild(b);
+          });
+        } else {
+          hudQuiz.classList.remove('hidden');
+          choicesEl.classList.remove('hidden');
+          gridEl.classList.add('hidden');
+          document.getElementById('ab-learn-nav').classList.add('hidden');
+          document.getElementById('ab-badge').textContent = s.gradeLabel || 'ABCD Quiz';
+          document.getElementById('ab-score').textContent = s.score;
+          document.getElementById('ab-streak').textContent = `🔥${s.streak}`;
+          document.getElementById('ab-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
+
+          if (s.question) {
+            document.getElementById('ab-visual').textContent = s.question.visual;
+            document.getElementById('ab-question').textContent = s.question.text;
+            if (choicesEl.dataset.qid !== String(s.question.qId)) {
+              choicesEl.dataset.qid = String(s.question.qId);
+              document.getElementById('ab-feedback').textContent = '';
+              choicesEl.innerHTML = '';
+              s.question.choices.forEach((ltr, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `math-opt-btn c${idx}`;
+                btn.textContent = ltr;
+                btn.addEventListener('click', () => abcdGame.handleAnswer(ltr));
+                choicesEl.appendChild(btn);
+              });
+            }
+          }
+        }
+      },
+      onFeedback: (fb) => {
+        const fEl = document.getElementById('ab-feedback');
+        const cardEl = document.getElementById('ab-card');
+        fEl.textContent = fb.msg;
+        fEl.style.color = fb.ok ? '#4ade80' : '#fbbf24';
+
+        cardEl.classList.remove('celebrate', 'shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add(fb.ok ? 'celebrate' : 'shake');
+
+        if (fb.ok) {
+          const layer = document.getElementById('ab-confetti');
+          const icons = ['🎉', '⭐', '✨', '🌟', '🎈', '🥳'];
+          for (let i = 0; i < 18; i++) {
+            const sp = document.createElement('span');
+            sp.className = 'math-confetti-piece';
+            sp.textContent = icons[i % icons.length];
+            sp.style.left = '50%';
+            sp.style.top = '42%';
+            sp.style.setProperty('--tx', `${(Math.random() - 0.5) * 340}px`);
+            sp.style.setProperty('--ty', `${-80 - Math.random() * 220}px`);
+            sp.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+            layer.appendChild(sp);
+            setTimeout(() => sp.remove(), 1100);
+          }
+        }
+
+        document.querySelectorAll('#ab-choices .math-opt-btn').forEach((btn) => {
+          const v = btn.textContent;
+          if (v === fb.ans) btn.classList.add('correct');
+          else if (!fb.ok && v === fb.chosen) btn.classList.add('wrong-picked');
+          else btn.classList.add('wrong');
+        });
+      },
+      onGameOver: (s) => {
+        abcdGameover.classList.add('active');
+        document.getElementById('ab-go-score').textContent = s.score;
+        document.getElementById('ab-go-solved').textContent = s.answered;
+        const prev = Number(localStorage.getItem('ab_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('ab_best_score', String(s.score));
+      },
+    });
+  }
+  abcdMenu.classList.add('active');
+}
+
+function startAbcdMatch(mode, grade = 'nursery') {
+  sound.init();
+  abcdMode = mode;
+  abcdGrade = grade;
+  abcdMenu.classList.remove('active');
+  abcdGameover.classList.remove('active');
+  abcdScreen.classList.remove('hidden');
+  document.getElementById('ab-choices').dataset.qid = '';
+  abcdGame.startMatch(mode, grade);
+}
+
+function exitAbcdToPortal() {
+  if (abcdGame) { abcdGame.destroy(); abcdGame = null; }
+  abcdMenu.classList.remove('active');
+  abcdScreen.classList.add('hidden');
+  abcdGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('abcd-learn-btn').addEventListener('click', () => startAbcdMatch('learn', 'nursery'));
+document.querySelectorAll('.abcd-class-btn').forEach((btn) => {
+  btn.addEventListener('click', () => startAbcdMatch('quiz', btn.dataset.grade));
+});
+document.getElementById('ab-speak-btn').addEventListener('click', () => abcdGame && abcdGame.repeatCurrent());
+document.getElementById('ab-prev-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx - 1));
+document.getElementById('ab-next-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx + 1));
+document.getElementById('abcd-back-portal').addEventListener('click', exitAbcdToPortal);
+document.getElementById('abcd-exit-btn').addEventListener('click', exitAbcdToPortal);
+document.getElementById('abcd-retry-btn').addEventListener('click', () => startAbcdMatch(abcdMode, abcdGrade));
+document.getElementById('abcd-go-portal').addEventListener('click', exitAbcdToPortal);
+
+// ==================== BLOXDHOP.IO ====================
+const bloxdContainer = document.getElementById('bloxd-container');
+const bloxdMenu = document.getElementById('bloxd-menu');
+const bloxdHud = document.getElementById('bloxd-hud');
+const bloxdGameover = document.getElementById('bloxd-gameover');
+let bloxdStage = 1;
+let bhLookDrag = false;
+
+function openBloxdMenu() {
+  portalScreen.classList.add('hidden');
+  bloxdContainer.classList.remove('hidden');
+  bloxdHud.classList.add('hidden');
+  bloxdGameover.classList.remove('active');
+  document.getElementById('bloxd-best-stage').textContent = localStorage.getItem('bh_best_stage') || '1';
+  if (!bloxdGame) {
+    bloxdGame = new BloxdHopGame(bloxdContainer, {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        document.getElementById('bh-stage').textContent = s.stage;
+        document.getElementById('bh-pct').textContent = `${s.pct}%`;
+        document.getElementById('bh-time').textContent = `${s.time}s`;
+      },
+      onStageClear: (s) => {
+        bloxdHud.classList.add('hidden');
+        bloxdGameover.classList.add('active');
+        document.getElementById('bh-go-title').textContent = `STAGE ${s.stage} CLEAR! 🏆`;
+        document.getElementById('bh-go-sub').textContent = `Finished in ${s.time}s!`;
+        bloxdStage = s.stage + 1;
+        const prev = Number(localStorage.getItem('bh_best_stage') || 1);
+        if (bloxdStage > prev) localStorage.setItem('bh_best_stage', String(bloxdStage));
+      },
+    });
+  }
+  bloxdMenu.classList.add('active');
+}
+
+function startBloxdMatch(stage = 1) {
+  sound.init();
+  bloxdStage = stage;
+  bloxdMenu.classList.remove('active');
+  bloxdGameover.classList.remove('active');
+  bloxdHud.classList.remove('hidden');
+  bloxdGame.startMatch(stage);
+}
+
+function exitBloxdToPortal() {
+  if (bloxdGame) { bloxdGame.destroy(); bloxdGame = null; }
+  bloxdContainer.classList.add('hidden');
+  bloxdMenu.classList.remove('active');
+  bloxdHud.classList.add('hidden');
+  bloxdGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('bloxd-play-btn').addEventListener('click', () => startBloxdMatch(1));
+document.getElementById('bloxd-next-btn').addEventListener('click', () => startBloxdMatch(bloxdStage));
+document.getElementById('bloxd-back-portal').addEventListener('click', exitBloxdToPortal);
+document.getElementById('bh-exit-btn').addEventListener('click', exitBloxdToPortal);
+document.getElementById('bloxd-go-portal').addEventListener('click', exitBloxdToPortal);
+document.getElementById('bh-jump-btn').addEventListener('touchstart', (e) => { e.preventDefault(); bloxdGame?.jump(); });
+
+window.addEventListener('mousedown', (e) => {
+  if (bloxdGame && bloxdGame.running && e.button === 0 && e.target.tagName !== 'BUTTON') bhLookDrag = true;
+});
+window.addEventListener('mouseup', () => { bhLookDrag = false; });
+window.addEventListener('mousemove', (e) => {
+  if (bloxdGame && bloxdGame.running && bhLookDrag) bloxdGame.addLook(e.movementX, e.movementY);
+});
+
+let bhMoveTouch = null;
+window.addEventListener('touchstart', (e) => {
+  if (bloxdGame && bloxdGame.running && e.touches.length > 0 && e.target.id !== 'bh-jump-btn') {
+    bhMoveTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+}, { passive: true });
+window.addEventListener('touchmove', (e) => {
+  if (bloxdGame && bloxdGame.running && bhMoveTouch && e.touches.length > 0) {
+    const dx = e.touches[0].clientX - bhMoveTouch.x;
+    const dy = e.touches[0].clientY - bhMoveTouch.y;
+    bloxdGame.setMoveInput('f', dy < -18);
+    bloxdGame.setMoveInput('b', dy > 18);
+    bloxdGame.setMoveInput('l', dx < -18);
+    bloxdGame.setMoveInput('r', dx > 18);
+  }
+}, { passive: true });
+window.addEventListener('touchend', () => {
+  if (bloxdGame && bhMoveTouch) {
+    bhMoveTouch = null;
+    bloxdGame.setMoveInput('f', false);
+    bloxdGame.setMoveInput('b', false);
+    bloxdGame.setMoveInput('l', false);
+    bloxdGame.setMoveInput('r', false);
+  }
+});
+
+// ==================== STRIKEZONE 3D FPS ====================
+const fpsContainer = document.getElementById('fps-container');
+const fpsMenu = document.getElementById('fps-menu');
+const fpsHud = document.getElementById('fps-hud');
+const fpsGameover = document.getElementById('fps-gameover');
+
+function openFpsMenu() {
+  portalScreen.classList.add('hidden');
+  fpsContainer.classList.remove('hidden');
+  fpsHud.classList.add('hidden');
+  fpsGameover.classList.remove('active');
+  document.getElementById('fps-best-score').textContent = localStorage.getItem('fz_best_score') || '0';
+  if (!fpsGame) {
+    fpsGame = new StrikeZoneFpsGame(fpsContainer, {
+      onNotice: (msg) => showFeedToast(msg),
+      onHitmarker: (isHead) => {
+        const ch = document.getElementById('fz-crosshair');
+        if (!ch) return;
+        ch.style.borderColor = isHead ? '#ef4444' : '#4ade80';
+        ch.style.transform = 'translate(-50%,-50%) scale(1.35)';
+        setTimeout(() => {
+          ch.style.borderColor = 'rgba(255,255,255,0.85)';
+          ch.style.transform = 'translate(-50%,-50%) scale(1)';
+        }, 120);
+      },
+      onHudUpdate: (s) => {
+        const hpEl = document.getElementById('fz-hp');
+        hpEl.textContent = s.hp;
+        hpEl.style.color = s.hp > 40 ? '#22c55e' : '#ef4444';
+        document.getElementById('fz-kills').textContent = s.kills;
+        document.getElementById('fz-ammo').textContent = s.ammo;
+      },
+      onGameOver: (s) => {
+        fpsHud.classList.add('hidden');
+        fpsGameover.classList.add('active');
+        document.getElementById('fz-go-kills').textContent = s.kills;
+        document.getElementById('fz-go-score').textContent = s.score;
+        const prev = Number(localStorage.getItem('fz_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('fz_best_score', String(s.score));
+      },
+    });
+  }
+  fpsMenu.classList.add('active');
+}
+
+function startFpsMatch() {
+  sound.init();
+  fpsMenu.classList.remove('active');
+  fpsGameover.classList.remove('active');
+  fpsHud.classList.remove('hidden');
+  fpsGame.startMatch();
+}
+
+function exitFpsToPortal() {
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  if (fpsGame) { fpsGame.destroy(); fpsGame = null; }
+  fpsContainer.classList.add('hidden');
+  fpsMenu.classList.remove('active');
+  fpsHud.classList.add('hidden');
+  fpsGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('fps-play-btn').addEventListener('click', startFpsMatch);
+document.getElementById('fps-retry-btn').addEventListener('click', startFpsMatch);
+document.getElementById('fps-back-portal').addEventListener('click', exitFpsToPortal);
+document.getElementById('fz-exit-btn').addEventListener('click', exitFpsToPortal);
+document.getElementById('fps-go-portal').addEventListener('click', exitFpsToPortal);
+document.getElementById('fz-fire-btn').addEventListener('touchstart', (e) => { e.preventDefault(); fpsGame?.setFiring(true); });
+document.getElementById('fz-fire-btn').addEventListener('touchend', () => fpsGame?.setFiring(false));
+document.getElementById('fz-reload-btn').addEventListener('click', () => fpsGame?.reload());
+
+fpsContainer.addEventListener('mousedown', (e) => {
+  if (!fpsGame || !fpsGame.running || e.button !== 0) return;
+  if (!document.pointerLockElement && fpsContainer.requestPointerLock) {
+    try { fpsContainer.requestPointerLock(); } catch { }
+  }
+  fpsGame.setFiring(true);
+});
+window.addEventListener('mouseup', () => {
+  if (fpsGame) fpsGame.setFiring(false);
+});
+window.addEventListener('mousemove', (e) => {
+  if (fpsGame && fpsGame.running && document.pointerLockElement === fpsContainer) {
+    fpsGame.addLook(e.movementX, e.movementY);
+  }
+});
+
+// ==================== WORDS OF WONDERS ====================
+const wowMenu = document.getElementById('wow-menu');
+const wowScreen = document.getElementById('wow-screen');
+const wowGameover = document.getElementById('wow-gameover');
+let wowLevelIdx = 0;
+let wowDragging = false;
+let wowDragMoved = false;
+
+function openWowMenu() {
+  portalScreen.classList.add('hidden');
+  wowScreen.classList.add('hidden');
+  wowGameover.classList.remove('active');
+  document.getElementById('wow-best-lvl').textContent = localStorage.getItem('ww_best_lvl') || '1';
+  if (!wowGame) {
+    wowGame = new WordsWondersGame({
+      onNotice: (msg) => showFeedToast(msg),
+      onUpdate: (s) => {
+        document.getElementById('ww-level').textContent = s.level;
+        document.getElementById('ww-words-count').textContent = `${s.wordsFoundCount}/${s.wordsTotal}`;
+        document.getElementById('ww-coins').textContent = s.coins;
+        document.getElementById('ww-preview').textContent = s.previewWord || '...';
+
+        const chipsEl = document.getElementById('ww-word-chips');
+        if (chipsEl && s.wordBadges) {
+          chipsEl.innerHTML = '';
+          s.wordBadges.forEach((wb) => {
+            const sp = document.createElement('span');
+            sp.className = `wow-chip ${wb.found ? 'done' : ''}`;
+            sp.textContent = wb.found ? `✓ ${wb.word}` : `${wb.len} Letters`;
+            chipsEl.appendChild(sp);
+          });
+        }
+
+        const gridEl = document.getElementById('ww-grid');
+        gridEl.style.gridTemplateColumns = `repeat(${s.cols}, min(44px, 11vw))`;
+        gridEl.innerHTML = '';
+        for (let r = 0; r < s.rows; r++) {
+          for (let c = 0; c < s.cols; c++) {
+            const ch = s.grid[r][c];
+            const cell = document.createElement('div');
+            if (!ch) {
+              cell.className = 'wow-cell empty';
+            } else if (s.revealedCells.has(`${r},${c}`)) {
+              cell.className = 'wow-cell revealed';
+              cell.textContent = ch;
+            } else {
+              cell.className = 'wow-cell hidden-box';
+              cell.textContent = '';
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+
+        const wheelEl = document.getElementById('ww-wheel');
+        const svgEl = document.getElementById('ww-svg');
+        wheelEl.innerHTML = '';
+        const n = s.wheelLetters.length;
+        const rad = 78;
+        const pts = [];
+        s.wheelLetters.forEach((ltr, idx) => {
+          const ang = (idx / n) * Math.PI * 2 - Math.PI / 2;
+          const lx = 112 + Math.cos(ang) * rad;
+          const ly = 112 + Math.sin(ang) * rad;
+          pts.push({ x: lx, y: ly });
+          const btn = document.createElement('button');
+          btn.className = `wow-letter-btn ${s.selectedIndices.includes(idx) ? 'selected' : ''}`;
+          btn.textContent = ltr;
+          btn.dataset.idx = String(idx);
+          btn.style.left = `${lx}px`;
+          btn.style.top = `${ly}px`;
+          btn.style.zIndex = '2';
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            wowDragging = true;
+            wowDragMoved = false;
+            wowGame.selectWheelIndex(idx);
+          });
+          wheelEl.appendChild(btn);
+        });
+
+        if (svgEl) {
+          const selPts = s.selectedIndices.map((i) => pts[i]).filter(Boolean);
+          svgEl.innerHTML = selPts.length > 1
+            ? `<polyline points="${selPts.map((p) => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#14b8a6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`
+            : '';
+        }
+      },
+      onLevelClear: (s) => {
+        wowGameover.classList.add('active');
+        document.getElementById('ww-go-title').textContent = `LEVEL ${s.level} COMPLETE! 🏆`;
+        wowLevelIdx = s.level;
+        const prev = Number(localStorage.getItem('ww_best_lvl') || 1);
+        if (s.level + 1 > prev) localStorage.setItem('ww_best_lvl', String(s.level + 1));
+      },
+    });
+  }
+  wowMenu.classList.add('active');
+}
+
+function startWowMatch(lvlIdx = 0) {
+  sound.init();
+  wowLevelIdx = lvlIdx;
+  wowMenu.classList.remove('active');
+  wowGameover.classList.remove('active');
+  wowScreen.classList.remove('hidden');
+  wowGame.startMatch(lvlIdx);
+}
+
+function exitWowToPortal() {
+  wowMenu.classList.remove('active');
+  wowScreen.classList.add('hidden');
+  wowGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('wow-play-btn').addEventListener('click', () => startWowMatch(0));
+document.getElementById('wow-next-btn').addEventListener('click', () => startWowMatch(wowLevelIdx));
+document.getElementById('wow-back-portal').addEventListener('click', exitWowToPortal);
+document.getElementById('wow-exit-btn').addEventListener('click', exitWowToPortal);
+document.getElementById('wow-go-portal').addEventListener('click', exitWowToPortal);
+document.getElementById('ww-shuffle-btn').addEventListener('click', () => wowGame?.shuffleWheel());
+document.getElementById('ww-clear-btn').addEventListener('click', () => wowGame?.clearSelection());
+document.getElementById('ww-submit-btn').addEventListener('click', () => wowGame?.submitWord());
+document.getElementById('ww-hint-btn').addEventListener('click', () => wowGame?.useHint());
+
+window.addEventListener('pointermove', (e) => {
+  if (!wowDragging || !wowGame) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el && el.classList.contains('wow-letter-btn') && el.dataset.idx !== undefined) {
+    const idx = Number(el.dataset.idx);
+    if (!wowGame.selectedIndices.includes(idx)) {
+      wowDragMoved = true;
+      wowGame.selectWheelIndex(idx);
+    }
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (!wowDragging) return;
+  wowDragging = false;
+  if (wowDragMoved && wowGame && wowGame.selectedIndices.length >= 2) {
+    wowGame.submitWord();
+  }
+  wowDragMoved = false;
+});
+
+// ==================== MATCHING MOMENTS ====================
+const mmMenu = document.getElementById('mm-menu');
+const mmScreen = document.getElementById('mm-screen');
+const mmGameover = document.getElementById('mm-gameover');
+let mmStage = 1;
+
+function openMmMenu() {
+  portalScreen.classList.add('hidden');
+  mmScreen.classList.add('hidden');
+  mmGameover.classList.remove('active');
+  document.getElementById('mm-best-score').textContent = localStorage.getItem('mm_best_score') || '0';
+  if (!mmGame) {
+    mmGame = new MatchingMomentsGame({
+      onNotice: (msg) => showFeedToast(msg),
+      onUpdate: (s) => {
+        document.getElementById('mm-stage').textContent = s.stage;
+        document.getElementById('mm-pairs').textContent = `${s.matchedPairs}/${s.totalPairs}`;
+        document.getElementById('mm-score').textContent = s.score;
+        const peekBtn = document.getElementById('mm-peek-btn');
+        peekBtn.textContent = `👁️ Peek (${s.peeksLeft})`;
+        peekBtn.disabled = s.peeksLeft <= 0 || s.peeking;
+        peekBtn.style.opacity = s.peeksLeft > 0 ? '1' : '0.45';
+
+        const gridEl = document.getElementById('mm-grid');
+        gridEl.style.gridTemplateColumns = `repeat(${s.cols}, min(70px, 14.5vw))`;
+        if (gridEl.children.length !== s.cards.length) {
+          gridEl.innerHTML = '';
+          s.cards.forEach((c) => {
+            const card = document.createElement('div');
+            card.className = 'mm-card';
+            card.innerHTML = `<div class="mm-face mm-back">✨</div><div class="mm-face mm-front">${c.icon}</div>`;
+            card.addEventListener('click', () => mmGame.flipCard(c.idx));
+            gridEl.appendChild(card);
+          });
+        }
+        Array.from(gridEl.children).forEach((el, idx) => {
+          el.classList.toggle('flipped', s.peeking || s.flipped.includes(idx));
+          el.classList.toggle('matched', s.matched.has(idx));
+        });
+      },
+      onStageClear: (s) => {
+        mmGameover.classList.add('active');
+        document.getElementById('mm-go-title').textContent = `STAGE ${s.stage} CLEAR! 🏆`;
+        document.getElementById('mm-go-score').textContent = s.score;
+        document.getElementById('mm-go-moves').textContent = s.moves;
+        mmStage = s.stage + 1;
+        const prev = Number(localStorage.getItem('mm_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('mm_best_score', String(s.score));
+      },
+    });
+  }
+  mmMenu.classList.add('active');
+}
+
+function startMmMatch(stage = 1, keepScore = false) {
+  sound.init();
+  mmStage = stage;
+  mmMenu.classList.remove('active');
+  mmGameover.classList.remove('active');
+  mmScreen.classList.remove('hidden');
+  document.getElementById('mm-grid').innerHTML = '';
+  mmGame.startMatch(stage, keepScore);
+}
+
+function exitMmToPortal() {
+  mmMenu.classList.remove('active');
+  mmScreen.classList.add('hidden');
+  mmGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+}
+
+document.getElementById('mm-play-btn').addEventListener('click', () => startMmMatch(1, false));
+document.getElementById('mm-next-btn').addEventListener('click', () => startMmMatch(mmStage, true));
+document.getElementById('mm-peek-btn').addEventListener('click', () => mmGame?.usePeek());
+document.getElementById('mm-back-portal').addEventListener('click', exitMmToPortal);
+document.getElementById('mm-exit-btn').addEventListener('click', exitMmToPortal);
+document.getElementById('mm-go-portal').addEventListener('click', exitMmToPortal);
 
 initPortal((gameId) => {
   sound.init();
@@ -602,6 +1971,28 @@ initPortal((gameId) => {
     launchSnakeClash();
   } else if (gameId === 'pool-8ball') {
     openPoolMenu();
+  } else if (gameId === 'ludo-royal') {
+    openLudoMenu();
+  } else if (gameId === 'saap-sidhi') {
+    openSaapMenu();
+  } else if (gameId === 'chess-royal') {
+    openChessMenu();
+  } else if (gameId === 'temple-run') {
+    openTempleMenu();
+  } else if (gameId === 'ragdoll-archers') {
+    openRagdollMenu();
+  } else if (gameId === 'kids-math') {
+    openMathMenu();
+  } else if (gameId === 'abcd-kids') {
+    openAbcdMenu();
+  } else if (gameId === 'bloxdhop-io') {
+    openBloxdMenu();
+  } else if (gameId === 'strikezone-fps') {
+    openFpsMenu();
+  } else if (gameId === 'words-wonders') {
+    openWowMenu();
+  } else if (gameId === 'matching-moments') {
+    openMmMenu();
   }
 }, showFeedToast);
 
@@ -689,6 +2080,32 @@ window.addEventListener('mouseup', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (wowGame && !wowScreen.classList.contains('hidden') && !wowGameover.classList.contains('active')) {
+    if (/^Key[A-Z]$/.test(e.code)) wowGame.selectLetterChar(e.code.slice(3));
+    if (e.code === 'Backspace') { e.preventDefault(); wowGame.popLastLetter(); }
+    if (e.code === 'Enter') { e.preventDefault(); wowGame.submitWord(); }
+  }
+  if (fpsGame && fpsGame.running) {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') fpsGame.setMoveInput('f', true);
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') fpsGame.setMoveInput('b', true);
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') fpsGame.setMoveInput('l', true);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') fpsGame.setMoveInput('r', true);
+    if (e.code === 'KeyR') fpsGame.reload();
+    if (e.code === 'Space') { e.preventDefault(); fpsGame.jump(); }
+  }
+  if (bloxdGame && bloxdGame.running) {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') bloxdGame.setMoveInput('f', true);
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') bloxdGame.setMoveInput('b', true);
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') bloxdGame.setMoveInput('l', true);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') bloxdGame.setMoveInput('r', true);
+    if (e.code === 'Space') { e.preventDefault(); bloxdGame.setMoveInput('jump', true); }
+  }
+  if (templeGame && templeGame.running) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') templeGame.moveLane(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') templeGame.moveLane(1);
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); templeGame.jump(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); templeGame.slide(); }
+  }
   if (e.code === 'Space' && poolGame && poolGame.running) {
     e.preventDefault();
     if (!e.repeat) poolGame.startCharge();
@@ -723,6 +2140,19 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
+  if (fpsGame) {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') fpsGame.setMoveInput('f', false);
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') fpsGame.setMoveInput('b', false);
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') fpsGame.setMoveInput('l', false);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') fpsGame.setMoveInput('r', false);
+  }
+  if (bloxdGame) {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') bloxdGame.setMoveInput('f', false);
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') bloxdGame.setMoveInput('b', false);
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') bloxdGame.setMoveInput('l', false);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') bloxdGame.setMoveInput('r', false);
+    if (e.code === 'Space') bloxdGame.setMoveInput('jump', false);
+  }
   if (e.code === 'Space' && poolGame && poolGame.running) poolGame.releaseShot();
   if (e.code === 'Space' && snakeGame) snakeGame.setPlayerBoost(false);
   if (e.code === 'Space' && game) game.setPlayerBoost(false);

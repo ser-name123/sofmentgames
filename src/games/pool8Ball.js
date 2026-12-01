@@ -43,15 +43,35 @@ function createFeltTexture() {
     ctx.fillRect(Math.random() * 1024, Math.random() * 512, 2, 2);
   }
 
-  // Head string (baulk line) & foot spot
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  // Head string (baulk line), D-semicircle & spots
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(256, 0);
   ctx.lineTo(256, 512);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.beginPath();
+  ctx.arc(256, 256, 82, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.stroke();
+
+  // Subtle Sofment Club center watermark crest
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(512, 256, 68, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.font = 'bold 26px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SOFMENT', 512, 246);
+  ctx.font = 'bold 14px Inter, sans-serif';
+  ctx.fillText('8-BALL CLUB', 512, 272);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
   ctx.beginPath();
   ctx.arc(256, 256, 6, 0, Math.PI * 2);
   ctx.arc(708, 256, 6, 0, Math.PI * 2);
@@ -152,16 +172,24 @@ export class Pool8BallGame {
     this.charging = false;
     this.power = 0;
     this.chargeDir = 1;
-    this.mode = 'cpu'; // 'cpu' | 'pvp'
+    this.mode = 'cpu'; // 'cpu' | 'pvp' | 'online-host' | 'online-guest'
     this.turn = 'player';
     this.ballsMoving = false;
     this.pottedThisTurn = false;
     this.scratchedThisTurn = false;
+    this.firstHitChecked = false;
+    this.foulHitThisTurn = false;
     this.playerGroup = null; // 'solids' | 'stripes' | null
     this.cpuGroup = null;
     this.cpuWaitTimer = 0;
     this.playerPotted = 0;
     this.cpuPotted = 0;
+    this.shotTimer = 30;
+    this.lastHudSec = 30;
+    this.shotTimer = 30;
+    this.lastHudSec = 30;
+    this.netSend = null;
+    this.netSyncTimer = 0;
 
     this._initScene();
     this._initLoungeAndTable();
@@ -264,13 +292,20 @@ export class Pool8BallGame {
     felt.receiveShadow = true;
     this.scene.add(felt);
 
-    // Under-table cabinet apron & 4 sculpted legs
+    // Under-table cabinet apron + gold brass trim molding + 4 sculpted legs
     const apron = new THREE.Mesh(
       new RoundedBoxGeometry(TABLE_W + 1.4, 1.5, TABLE_H + 1.4, 3, 0.15),
       new THREE.MeshStandardMaterial({ color: 0x261004, roughness: 0.5 })
     );
     apron.position.y = -1.1;
     this.scene.add(apron);
+
+    const trimMolding = new THREE.Mesh(
+      new RoundedBoxGeometry(TABLE_W + 1.52, 0.14, TABLE_H + 1.52, 2, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.9, roughness: 0.25 })
+    );
+    trimMolding.position.y = -0.35;
+    this.scene.add(trimMolding);
 
     const legGeo = new THREE.CylinderGeometry(0.55, 0.42, 3.6, 16);
     const legMat = new THREE.MeshStandardMaterial({ color: 0x1c0b03, roughness: 0.4 });
@@ -316,9 +351,9 @@ export class Pool8BallGame {
       this.scene.add(c);
     }
 
-    // Ivory Diamond Sights inlaid along wooden rails
-    const sightGeo = new THREE.BoxGeometry(0.16, 0.05, 0.16);
-    const sightMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfef3c7, emissiveIntensity: 0.2 });
+    // Ivory/Gold Diamond Sights inlaid along ALL 4 wooden rails
+    const sightGeo = new THREE.BoxGeometry(0.18, 0.06, 0.18);
+    const sightMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfef3c7, emissiveIntensity: 0.25 });
     for (let i = -3; i <= 3; i++) {
       if (i === 0) continue;
       const sx = (i / 4) * (TABLE_W / 2);
@@ -329,19 +364,53 @@ export class Pool8BallGame {
         this.scene.add(s);
       }
     }
+    for (let j = -1; j <= 1; j++) {
+      const sz = (j / 2) * (TABLE_H / 2);
+      for (const sx of [-TABLE_W / 2 - 0.62, TABLE_W / 2 + 0.62]) {
+        const s = new THREE.Mesh(sightGeo, sightMat);
+        s.position.set(sx, 0.74, sz);
+        s.rotation.y = Math.PI / 4;
+        this.scene.add(s);
+      }
+    }
 
-    // 6 Pockets + 3D Brushed Brass Pocket Rim Toruses
+    // 6 Pockets + 3D Brushed Brass Pocket Rim Toruses + Leather Drop Cups + Corner Castings
     const pocketMat = new THREE.MeshBasicMaterial({ color: 0x020305 });
     const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.94, roughness: 0.18 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 0.7 });
+
     for (const [px, pz] of POCKETS) {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_R, POCKET_R, 0.55, 24), pocketMat);
       p.position.set(px, -0.14, pz);
       this.scene.add(p);
 
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(POCKET_R + 0.05, POCKET_R * 0.72, 1.1, 20), leatherMat);
+      cup.position.set(px, -0.7, pz);
+      this.scene.add(cup);
+
       const brassRim = new THREE.Mesh(new THREE.TorusGeometry(POCKET_R + 0.04, 0.1, 10, 24), brassMat);
       brassRim.rotation.x = Math.PI / 2;
       brassRim.position.set(px, 0.08, pz);
       this.scene.add(brassRim);
+    }
+
+    // Brushed Brass Corner Plates & Side-Pocket Plates (hides rail seams)
+    const cornerPlateGeo = new RoundedBoxGeometry(1.55, 1.04, 1.55, 3, 0.16);
+    for (const [cx, cz] of [
+      [-TABLE_W / 2 - 0.62, -TABLE_H / 2 - 0.62],
+      [TABLE_W / 2 + 0.62, -TABLE_H / 2 - 0.62],
+      [-TABLE_W / 2 - 0.62, TABLE_H / 2 + 0.62],
+      [TABLE_W / 2 + 0.62, TABLE_H / 2 + 0.62],
+    ]) {
+      const cp = new THREE.Mesh(cornerPlateGeo, brassMat);
+      cp.position.set(cx, 0.25, cz);
+      this.scene.add(cp);
+    }
+    const sidePlateGeo = new RoundedBoxGeometry(1.5, 1.04, 1.32, 3, 0.14);
+    for (const sz of [-TABLE_H / 2 - 0.62, TABLE_H / 2 + 0.62]) {
+      const sp = new THREE.Mesh(sidePlateGeo, brassMat);
+      sp.position.set(0, 0.25, sz);
+      this.scene.add(sp);
     }
   }
 
@@ -413,6 +482,34 @@ export class Pool8BallGame {
     );
     this.targetLine.visible = false;
     this.scene.add(this.targetLine);
+
+    // Red 🚫 FOUL warning sprite shown above an opponent/illegal ball when aimed at
+    const fCanvas = document.createElement('canvas');
+    fCanvas.width = 128;
+    fCanvas.height = 128;
+    const fCtx = fCanvas.getContext('2d');
+    fCtx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+    fCtx.beginPath();
+    fCtx.arc(64, 54, 38, 0, Math.PI * 2);
+    fCtx.fill();
+    fCtx.lineWidth = 8;
+    fCtx.strokeStyle = '#ffffff';
+    fCtx.stroke();
+    fCtx.beginPath();
+    fCtx.moveTo(38, 28);
+    fCtx.lineTo(90, 80);
+    fCtx.stroke();
+    fCtx.fillStyle = '#fca5a5';
+    fCtx.font = 'bold 24px Inter, sans-serif';
+    fCtx.textAlign = 'center';
+    fCtx.fillText('FOUL', 64, 118);
+
+    const fTex = new THREE.CanvasTexture(fCanvas);
+    fTex.colorSpace = THREE.SRGBColorSpace;
+    this.foulSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: fTex, transparent: true, depthTest: false }));
+    this.foulSprite.scale.set(1.5, 1.5, 1);
+    this.foulSprite.visible = false;
+    this.scene.add(this.foulSprite);
   }
 
   _bindResize() {
@@ -443,6 +540,10 @@ export class Pool8BallGame {
     return { num, mesh, x, z, vx: 0, vz: 0, potted: false };
   }
 
+  setNetSender(fn) {
+    this.netSend = fn;
+  }
+
   startMatch(mode = 'cpu') {
     this.clearBalls();
     this.mode = mode;
@@ -455,6 +556,8 @@ export class Pool8BallGame {
     this.cpuGroup = null;
     this.playerPotted = 0;
     this.cpuPotted = 0;
+    this.shotTimer = 30;
+    this.lastHudSec = 30;
 
     this.cueBall = this._createBall(0, -5.5, 0);
     this.balls.push(this.cueBall);
@@ -471,6 +574,86 @@ export class Pool8BallGame {
       }
     }
     this._syncHud();
+    if (this.mode === 'online-host') {
+      this._broadcastState();
+    }
+  }
+
+  handleNetMessage(msg) {
+    if (!msg || !this.running) return;
+    if (this.mode === 'online-host') {
+      if (msg.type === 'aim' && this.turn === 'p2' && !this.ballsMoving) {
+        this.aimAngle = msg.angle;
+        this.power = msg.power;
+        this.charging = msg.charging;
+      } else if (msg.type === 'shoot' && this.turn === 'p2' && !this.ballsMoving) {
+        this.charging = false;
+        this.power = 0;
+        this.aimAngle = msg.angle;
+        this._shoot(msg.angle, msg.power);
+      }
+    } else if (this.mode === 'online-guest') {
+      if (msg.type === 'state') {
+        this.turn = msg.turn;
+        this.ballsMoving = msg.ballsMoving;
+        this.playerGroup = msg.playerGroup;
+        this.cpuGroup = msg.cpuGroup;
+        this.playerPotted = msg.playerPotted;
+        this.cpuPotted = msg.cpuPotted;
+        if (typeof msg.shotTimer === 'number') this.shotTimer = msg.shotTimer;
+        if (this.turn !== 'p2') {
+          this.aimAngle = msg.aimAngle;
+          this.power = msg.power;
+        }
+        for (const sb of msg.balls) {
+          const b = this.balls.find((x) => x.num === sb.num);
+          if (!b) continue;
+          if (sb.potted && !b.potted) {
+            b.potted = true;
+            this.scene.remove(b.mesh);
+          }
+          if (!b.potted) {
+            b.x = sb.x;
+            b.z = sb.z;
+            b.mesh.position.set(b.x, BALL_R, b.z);
+            b.mesh.quaternion.set(sb.qx, sb.qy, sb.qz, sb.qw);
+          }
+        }
+        this._syncHud();
+      } else if (msg.type === 'notice' && this.callbacks.onNotice) {
+        this.callbacks.onNotice(msg.msg);
+      } else if (msg.type === 'gameover') {
+        this.running = false;
+        if (msg.winner === 'P2') sound.win(); else sound.gameOver();
+        this.callbacks.onGameOver(msg.stats);
+      }
+    }
+  }
+
+  _broadcastState() {
+    if (this.mode !== 'online-host' || !this.netSend) return;
+    this.netSend({
+      type: 'state',
+      turn: this.turn,
+      ballsMoving: this.ballsMoving,
+      playerGroup: this.playerGroup,
+      cpuGroup: this.cpuGroup,
+      playerPotted: this.playerPotted,
+      cpuPotted: this.cpuPotted,
+      aimAngle: this.aimAngle,
+      power: this.power,
+      shotTimer: this.shotTimer,
+      balls: this.balls.map((b) => ({
+        num: b.num,
+        x: b.x,
+        z: b.z,
+        potted: b.potted,
+        qx: b.mesh.quaternion.x,
+        qy: b.mesh.quaternion.y,
+        qz: b.mesh.quaternion.z,
+        qw: b.mesh.quaternion.w,
+      })),
+    });
   }
 
   clearBalls() {
@@ -480,6 +663,8 @@ export class Pool8BallGame {
   }
 
   _isHumanTurn() {
+    if (this.mode === 'online-host') return this.turn === 'player';
+    if (this.mode === 'online-guest') return this.turn === 'p2';
     return this.turn === 'player' || (this.mode === 'pvp' && this.turn === 'p2');
   }
 
@@ -494,6 +679,9 @@ export class Pool8BallGame {
     const pt = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(plane, pt)) {
       this.aimAngle = Math.atan2(pt.z - this.cueBall.z, pt.x - this.cueBall.x);
+      if (this.mode === 'online-guest' && this.netSend) {
+        this.netSend({ type: 'aim', angle: this.aimAngle, power: this.power, charging: this.charging });
+      }
     }
   }
 
@@ -508,6 +696,11 @@ export class Pool8BallGame {
     if (!this.charging || !this.running) return;
     this.charging = false;
     const finalPower = this.power < 0.32 ? 0.55 : this.power;
+    if (this.mode === 'online-guest' && this.netSend) {
+      this.netSend({ type: 'shoot', angle: this.aimAngle, power: finalPower });
+      this.power = 0;
+      return;
+    }
     this._shoot(this.aimAngle, finalPower);
     this.power = 0;
   }
@@ -519,20 +712,47 @@ export class Pool8BallGame {
     this.ballsMoving = true;
     this.pottedThisTurn = false;
     this.scratchedThisTurn = false;
+    this.firstHitChecked = false;
+    this.foulHitThisTurn = false;
     sound.hit();
   }
 
   _syncHud() {
     const remaining = this.balls.filter((b) => b.num > 0 && !b.potted).length;
+    // Show each player their OWN assigned group (and hide rack until group is confirmed!)
+    let myGroup = this.playerGroup;
+    if (this.mode === 'online-guest') myGroup = this.cpuGroup;
+    else if (this.mode === 'pvp') myGroup = this.turn === 'player' ? this.playerGroup : this.cpuGroup;
+
+    let targetBalls = [];
+    if (myGroup) {
+      const groupBalls = this.balls
+        .filter((b) => {
+          if (b.potted || b.num === 0 || b.num === 8) return false;
+          if (myGroup === 'solids') return b.num <= 7;
+          if (myGroup === 'stripes') return b.num >= 9;
+          return false;
+        })
+        .map((b) => ({ num: b.num, color: BALL_COLORS[b.num], striped: b.num >= 9 }))
+        .sort((a, b) => a.num - b.num);
+
+      targetBalls = groupBalls.length > 0
+        ? groupBalls
+        : this.balls.filter((b) => b.num === 8 && !b.potted).map((b) => ({ num: 8, color: BALL_COLORS[8], striped: false }));
+    }
+
     this.callbacks.onHudUpdate({
       mode: this.mode,
       turn: this.turn,
       remaining,
+      myGroup,
       playerGroup: this.playerGroup,
       cpuGroup: this.cpuGroup,
       playerPotted: this.playerPotted,
       cpuPotted: this.cpuPotted,
       power: Math.round(this.power * 100),
+      shotTimer: Math.max(0, Math.ceil(this.shotTimer)),
+      targetBalls,
     });
   }
 
@@ -586,6 +806,35 @@ export class Pool8BallGame {
       if (this.power >= 1) { this.power = 1; this.chargeDir = -1; }
       if (this.power <= 0.15) { this.power = 0.15; this.chargeDir = 1; }
       this._syncHud();
+    }
+
+    if (this.mode === 'online-guest') {
+      this._updateCueVisuals();
+      return;
+    }
+
+    // 30-second shot clock when balls are stationary
+    if (!this.ballsMoving) {
+      this.shotTimer -= dt;
+      const curSec = Math.max(0, Math.ceil(this.shotTimer));
+      if (curSec !== this.lastHudSec) {
+        this.lastHudSec = curSec;
+        this._syncHud();
+        if (this.mode === 'online-host') this._broadcastState();
+      }
+      if (this.shotTimer <= 0) {
+        this.charging = false;
+        this.power = 0;
+        const opp = (this.mode === 'pvp' || this.mode === 'online-host') ? 'p2' : 'cpu';
+        this.turn = this.turn === 'player' ? opp : 'player';
+        this.shotTimer = 30;
+        this.lastHudSec = 30;
+        if (this.mode === 'cpu' && this.turn === 'cpu') this.cpuWaitTimer = 0.9;
+        sound.gameOver();
+        if (this.callbacks.onNotice) this.callbacks.onNotice('⏰ Time up (30s)! Turn switched.');
+        this._syncHud();
+        if (this.mode === 'online-host') this._broadcastState();
+      }
     }
 
     if (this.mode === 'cpu' && this.turn === 'cpu' && !this.ballsMoving) {
@@ -663,6 +912,15 @@ export class Pool8BallGame {
             const dvz = a.vz - b.vz;
             const dot = dvx * nx + dvz * nz;
             if (dot > 0) {
+              if (!this.firstHitChecked && (a.num === 0 || b.num === 0)) {
+                this.firstHitChecked = true;
+                const other = a.num === 0 ? b : a;
+                if (this._isIllegalBall(other)) {
+                  this.foulHitThisTurn = true;
+                  sound.gameOver();
+                  if (this.callbacks.onNotice) this.callbacks.onNotice('⚠️ FOUL: Hit wrong ball first!');
+                }
+              }
               a.vx -= dot * nx * 0.96;
               a.vz -= dot * nz * 0.96;
               b.vx += dot * nx * 0.96;
@@ -724,14 +982,19 @@ export class Pool8BallGame {
               const playerWon = this.turn === 'player' ? shooterWon : !shooterWon;
               this.running = false;
               if (playerWon) sound.win(); else sound.gameOver();
-              this.callbacks.onGameOver({
+              const stats = {
                 mode: this.mode,
                 won: playerWon,
-                winner: playerWon ? 'P1' : (this.mode === 'pvp' ? 'P2' : 'CPU'),
+                winner: playerWon ? 'P1' : (this.mode === 'pvp' || this.mode === 'online-host' ? 'P2' : 'CPU'),
                 reason: groupLeft ? '8-Ball potted early!' : '8-Ball cleared!',
                 playerPotted: this.playerPotted,
                 cpuPotted: this.cpuPotted,
-              });
+              };
+              if (this.mode === 'online-host' && this.netSend) {
+                this._broadcastState();
+                this.netSend({ type: 'gameover', winner: stats.winner, stats });
+              }
+              this.callbacks.onGameOver(stats);
               return;
             }
 
@@ -764,21 +1027,53 @@ export class Pool8BallGame {
 
     if (this.ballsMoving && !anyMoving) {
       this.ballsMoving = false;
-      if (!this.pottedThisTurn || this.scratchedThisTurn) {
-        const opp = this.mode === 'pvp' ? 'p2' : 'cpu';
+      this.shotTimer = 30;
+      this.lastHudSec = 30;
+      if (!this.pottedThisTurn || this.scratchedThisTurn || this.foulHitThisTurn) {
+        const opp = (this.mode === 'pvp' || this.mode === 'online-host') ? 'p2' : 'cpu';
         this.turn = this.turn === 'player' ? opp : 'player';
       }
       if (this.mode === 'cpu' && this.turn === 'cpu') {
         this.cpuWaitTimer = 0.9;
       }
       this._syncHud();
+      if (this.mode === 'online-host') this._broadcastState();
     }
 
-    const showCue = !this.ballsMoving && this._isHumanTurn() && this.cueBall;
+    if (this.mode === 'online-host') {
+      this.netSyncTimer -= dt;
+      if (this.netSyncTimer <= 0) {
+        this.netSyncTimer = 0.04;
+        this._broadcastState();
+      }
+    }
+
+    this._updateCueVisuals();
+  }
+
+  _isIllegalBall(ball) {
+    if (!ball || ball.num === 0) return false;
+    const activeGroup = this.turn === 'player' ? this.playerGroup : this.cpuGroup;
+    if (!activeGroup) {
+      return ball.num === 8;
+    }
+    if (ball.num === 8) {
+      return this.balls.some((ob) => {
+        if (ob.potted || ob.num === 0 || ob.num === 8) return false;
+        return activeGroup === 'solids' ? ob.num <= 7 : ob.num >= 9;
+      });
+    }
+    if (activeGroup === 'solids') return ball.num >= 9;
+    return ball.num <= 7;
+  }
+
+  _updateCueVisuals() {
+    const showCue = !this.ballsMoving && (this.turn === 'player' || this.turn === 'p2') && this.cueBall;
     this.cueGroup.visible = showCue;
     this.aimLine.visible = showCue;
     this.ghostRing.visible = showCue;
     this.targetLine.visible = false;
+    this.foulSprite.visible = false;
     if (showCue) {
       this.cueGroup.position.set(this.cueBall.x, 0.25, this.cueBall.z);
       this.cueGroup.rotation.y = -this.aimAngle;
@@ -797,12 +1092,20 @@ export class Pool8BallGame {
       const gz = this.cueBall.z + Math.sin(this.aimAngle) * rayLen;
       this.ghostRing.position.set(gx, 0.04, gz);
 
-      // Show yellow predicted path of the target ball!
+      const isFoul = hitBall ? this._isIllegalBall(hitBall) : false;
+      this.aimLine.material.color.setHex(isFoul ? 0xef4444 : 0x38bdf8);
+      this.ghostRing.material.color.setHex(isFoul ? 0xef4444 : 0x38bdf8);
+
       if (hitBall) {
-        this.targetLine.visible = true;
-        const targetAngle = Math.atan2(hitBall.z - gz, hitBall.x - gx);
-        this.targetLine.position.set(hitBall.x, 0.1, hitBall.z);
-        this.targetLine.rotation.y = -targetAngle;
+        if (isFoul) {
+          this.foulSprite.visible = true;
+          this.foulSprite.position.set(hitBall.x, BALL_R + 1.05, hitBall.z);
+        } else {
+          this.targetLine.visible = true;
+          const targetAngle = Math.atan2(hitBall.z - gz, hitBall.x - gx);
+          this.targetLine.position.set(hitBall.x, 0.1, hitBall.z);
+          this.targetLine.rotation.y = -targetAngle;
+        }
       }
     }
   }

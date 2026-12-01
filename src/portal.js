@@ -68,10 +68,109 @@ export const PORTAL_GAMES = [
     id: 'pool-8ball',
     title: '8 Ball Pool 3D',
     category: 'Arcade',
-    tags: ['3D Billiards', 'vs CPU'],
+    tags: ['3D Billiards', 'Online 2P'],
     playable: true,
     accent: '#10b981',
     cover: '/covers/pool-8ball.jpg',
+  },
+  {
+    id: 'ludo-royal',
+    title: 'Ludo Royal',
+    category: 'Puzzle',
+    tags: ['Board', 'vs CPU & Friends'],
+    playable: true,
+    accent: '#fbbf24',
+    cover: '/covers/ludo-royal.jpg',
+  },
+  {
+    id: 'saap-sidhi',
+    title: 'Saap Sidhi Royal',
+    category: 'Puzzle',
+    tags: ['Snakes & Ladders', '1-100'],
+    playable: true,
+    accent: '#22c55e',
+    cover: '/covers/saap-sidhi.jpg',
+  },
+  {
+    id: 'chess-royal',
+    title: 'Chess Royal',
+    category: 'Puzzle',
+    tags: ['Strategy', 'vs CPU & 2P'],
+    playable: true,
+    accent: '#f59e0b',
+    cover: '/covers/chess-royal.jpg',
+  },
+  {
+    id: 'temple-run',
+    title: 'Temple Runner 3D',
+    category: 'Action',
+    tags: ['3D Endless', 'Runner'],
+    playable: true,
+    accent: '#fb923c',
+    cover: '/covers/temple-run.jpg',
+  },
+  {
+    id: 'ragdoll-archers',
+    title: 'Ragdoll Archers',
+    category: 'Action',
+    tags: ['Physics Bow', 'vs CPU & 2P'],
+    playable: true,
+    accent: '#ef4444',
+    cover: '/covers/ragdoll-archers.svg',
+  },
+  {
+    id: 'kids-math',
+    title: 'Math Pop Kids',
+    category: 'Puzzle',
+    tags: ['Kids Learning', '+ - × ÷'],
+    playable: true,
+    accent: '#38bdf8',
+    cover: '/covers/kids-math.svg',
+  },
+  {
+    id: 'abcd-kids',
+    title: 'ABCD Phonics Kids',
+    category: 'Puzzle',
+    tags: ['Kids A–Z', 'Voice & Quiz'],
+    playable: true,
+    accent: '#ec4899',
+    cover: '/covers/abcd-kids.svg',
+  },
+  {
+    id: 'bloxdhop-io',
+    title: 'BloxdHop.io',
+    category: '.io',
+    tags: ['3D Voxel', 'Parkour'],
+    playable: true,
+    accent: '#38bdf8',
+    cover: '/covers/bloxdhop.svg',
+  },
+  {
+    id: 'strikezone-fps',
+    title: 'StrikeZone 3D FPS',
+    category: 'Action',
+    tags: ['3D Shooter', 'Tactical Arena'],
+    playable: true,
+    accent: '#f97316',
+    cover: '/covers/strikezone-fps.svg',
+  },
+  {
+    id: 'words-wonders',
+    title: 'Words of Wonders',
+    category: 'Puzzle',
+    tags: ['Crossword', 'Word Wheel'],
+    playable: true,
+    accent: '#14b8a6',
+    cover: '/covers/words-wonders.svg',
+  },
+  {
+    id: 'matching-moments',
+    title: 'Matching Moments',
+    category: 'Puzzle',
+    tags: ['3D Memory', 'Card Pairs'],
+    playable: true,
+    accent: '#a855f7',
+    cover: '/covers/matching-moments.svg',
   },
 ];
 
@@ -99,11 +198,28 @@ const SHUFFLED_GAMES = shuffleArray(PORTAL_GAMES);
 export function initPortal(onLaunchGame, onNotify) {
   const catEl = document.getElementById('portal-categories');
   const searchInput = document.getElementById('portal-search');
+  const searchClear = document.getElementById('portal-search-clear');
   const countEl = document.getElementById('portal-count');
   const gridEl = document.getElementById('portal-grid');
+  const mainEl = document.querySelector('.portal-main');
+  const mobileNavBtns = document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn');
 
   let activeCategory = 'all';
   let searchQuery = '';
+
+  function syncBottomNav() {
+    mobileNavBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.cat === activeCategory);
+    });
+  }
+
+  function setCategory(catId) {
+    activeCategory = catId;
+    renderCategories();
+    syncBottomNav();
+    renderGames();
+    if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   function renderCategories() {
     catEl.innerHTML = '';
@@ -111,14 +227,14 @@ export function initPortal(onLaunchGame, onNotify) {
       const btn = document.createElement('button');
       btn.className = `pill-btn ${activeCategory === cat.id ? 'active' : ''}`;
       btn.textContent = cat.label;
-      btn.addEventListener('click', () => {
-        activeCategory = cat.id;
-        renderCategories();
-        renderGames();
-      });
+      btn.addEventListener('click', () => setCategory(cat.id));
       catEl.appendChild(btn);
     }
   }
+
+  mobileNavBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setCategory(btn.dataset.cat));
+  });
 
   function handleCardClick(game) {
     if (game.playable) {
@@ -180,9 +296,21 @@ export function initPortal(onLaunchGame, onNotify) {
 
   searchInput.addEventListener('input', (e) => {
     searchQuery = e.target.value;
+    if (searchClear) searchClear.classList.toggle('hidden', !searchQuery);
     renderGames();
   });
 
+  if (searchClear) {
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      searchClear.classList.add('hidden');
+      renderGames();
+      searchInput.focus();
+    });
+  }
+
   renderCategories();
+  syncBottomNav();
   renderGames();
 }

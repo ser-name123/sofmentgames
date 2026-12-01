@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111116" />
   <title>Sofment Games — Play Free Online Games</title>
   <link rel="icon" type="image/jpeg" href="/logo-3d.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,6 +16,15 @@
     .overlay:not(.active), .hidden { display: none !important; }
   </style>
   <link rel="stylesheet" href="/src/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
   <!-- Sofment Games Portal (Bento Arcade Hub) -->
@@ -30,6 +42,7 @@
         <div class="portal-search-wrap">
           <span class="search-icon">🔍</span>
           <input id="portal-search" type="text" placeholder="Search games..." autocomplete="off" />
+          <button id="portal-search-clear" class="search-clear hidden" type="button" aria-label="Clear search">✕</button>
         </div>
 
         <div class="portal-top-right">
@@ -48,6 +61,25 @@
         <section id="portal-grid" class="bento-grid"></section>
       </div>
     </main>
+
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button class="mobile-nav-btn active" data-cat="all" type="button">
+        <span class="mobile-nav-ico">🎮</span>
+        <span class="mobile-nav-lbl">Games</span>
+      </button>
+      <button class="mobile-nav-btn" data-cat=".io" type="button">
+        <span class="mobile-nav-ico">🔥</span>
+        <span class="mobile-nav-lbl">Arena</span>
+      </button>
+      <button class="mobile-nav-btn" data-cat="Puzzle" type="button">
+        <span class="mobile-nav-ico">🎲</span>
+        <span class="mobile-nav-lbl">Board</span>
+      </button>
+      <button class="mobile-nav-btn" data-cat="Arcade" type="button">
+        <span class="mobile-nav-ico">⚡</span>
+        <span class="mobile-nav-lbl">Arcade</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Galaxy Striker 3D Container & Overlays -->
@@ -199,20 +231,36 @@
       <h1 class="game-title">8 Ball <span>Pool 3D</span></h1>
       <p class="subtitle">Choose your match mode</p>
       <button id="pool-1p-btn" class="btn-primary" style="margin-bottom:10px">🤖 1 Player (vs CPU)</button>
-      <button id="pool-2p-btn" class="btn-primary" style="background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 0 #047857">👥 2 Players (Pass & Play)</button>
+      <button id="pool-invite-btn" class="btn-primary" style="margin-bottom:10px;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 0 #047857">🔗 Invite Friend (Online 2P)</button>
+      <button id="pool-2p-btn" class="btn-secondary">👥 2 Players (Same Device)</button>
+
+      <div id="pool-invite-box" class="hidden" style="margin-top:16px;padding:14px;background:#f1f5f9;border-radius:14px;text-align:left">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px">SHARE THIS INVITE LINK WITH FRIEND:</div>
+        <div style="display:flex;gap:8px">
+          <input id="pool-invite-url" type="text" readonly style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;color:#0f172a;background:#fff" />
+          <button id="pool-copy-btn" style="padding:8px 14px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Copy</button>
+        </div>
+        <div id="pool-invite-status" style="margin-top:8px;font-size:13px;font-weight:600;color:#059669">⏳ Connecting...</div>
+      </div>
     </div>
   </div>
   <div id="pool-hud" class="hud hidden">
     <div class="hud-top-left">
       <div class="stat-pill"><span class="stat-label">TURN</span><span id="pl-turn" class="stat-value" style="color:#10b981">P1 TURN</span></div>
-      <div class="stat-pill"><span class="stat-label">P1 GROUP</span><span id="pl-group" class="stat-value" style="font-size:15px;color:#38bdf8">OPEN TABLE</span></div>
+      <div class="stat-pill"><span class="stat-label">TIMER</span><span id="pl-timer" class="stat-value" style="color:#38bdf8">30s</span></div>
+      <div class="stat-pill"><span class="stat-label">GROUP</span><span id="pl-group" class="stat-value" style="font-size:15px;color:#38bdf8">OPEN TABLE</span></div>
       <div class="stat-pill"><span class="stat-label">P1</span><span id="pl-p-pot" class="stat-value">0/7</span></div>
-      <div class="stat-pill"><span id="pl-p2-label" class="stat-label">CPU</span><span id="pl-c-pot" class="stat-value" style="color:#fbbf24">0/7</span></div>
+      <div class="stat-pill"><span class="stat-label">P2</span><span id="pl-c-pot" class="stat-value" style="color:#fbbf24">0/7</span></div>
+    </div>
+    <div class="pool-clock-wrap">
+      <div class="pool-clock-label">⏱️ SHOT CLOCK <span id="pl-clock-sec">30s</span></div>
+      <div class="boost-track"><div id="pl-clock-fill" class="boost-fill" style="width:100%;background:linear-gradient(90deg,#10b981,#38bdf8)"></div></div>
     </div>
     <div class="hud-top-right">
       <button id="pl-rules-btn" class="icon-btn" style="width:auto;padding:0 12px;font-size:13px;font-weight:700">? Rules</button>
       <button id="pl-exit-btn" class="icon-btn">✕</button>
     </div>
+    <div id="pl-target-rack" class="pool-target-rack"></div>
     <div class="boost-container">
       <div class="boost-label">🎱 SHOT POWER (Hold Click / Space) <span id="pl-pow-pct">0%</span></div>
       <div class="boost-track"><div id="pl-pow-fill" class="boost-fill" style="width:0%;background:linear-gradient(90deg,#10b981,#fbbf24)"></div></div>
@@ -240,6 +288,541 @@
       </div>
       <button id="pl-retry-btn" class="btn-primary">PLAY AGAIN</button>
       <button id="pl-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Ludo Royal -->
+  <div id="ludo-menu" class="overlay">
+    <div class="menu-card">
+      <button id="ludo-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Ludo <span>Royal</span></h1>
+      <p class="subtitle">Classic Ludo with all official rules — play vs Computer or Friends!</p>
+      <button id="ludo-cpu-btn" class="btn-primary" style="margin-bottom:10px">🤖 Play vs Computer (4P)</button>
+      <button id="ludo-invite-btn" class="btn-primary" style="margin-bottom:10px;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 0 #047857">🔗 Invite Friends (Online)</button>
+      <button id="ludo-local-btn" class="btn-secondary">👥 Play with Friends (Same Device)</button>
+
+      <div id="ludo-online-setup" class="hidden" style="margin-top:14px;padding:14px;background:#f1f5f9;border-radius:14px;text-align:left">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px">YOUR NAME</div>
+        <input id="ludo-host-name" type="text" maxlength="12" placeholder="Enter your name..." value="Player 1" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;margin-bottom:10px" />
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px">HOW MANY PLAYERS WILL PLAY?</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary ludo-online-count-btn" data-count="2" style="padding:10px;font-size:14px;margin:0">2 Players</button>
+          <button class="btn-primary ludo-online-count-btn" data-count="3" style="padding:10px;font-size:14px;margin:0">3 Players</button>
+          <button class="btn-primary ludo-online-count-btn" data-count="4" style="padding:10px;font-size:14px;margin:0">4 Players</button>
+        </div>
+      </div>
+
+      <div id="ludo-join-box" class="hidden" style="margin-top:14px;padding:14px;background:#f1f5f9;border-radius:14px;text-align:left">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px">ENTER YOUR NAME TO JOIN LUDO</div>
+        <input id="ludo-guest-name" type="text" maxlength="12" placeholder="Your name..." value="Friend" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px;color:#0f172a;margin-bottom:10px" />
+        <button id="ludo-join-submit" class="btn-primary" style="padding:10px;font-size:16px;margin:0">JOIN MATCH</button>
+      </div>
+
+      <div id="ludo-local-picker" class="hidden" style="margin-top:14px;padding:14px;background:#f1f5f9;border-radius:14px">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:10px">HOW MANY PLAYERS?</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary ludo-count-btn" data-count="2" style="padding:10px;font-size:15px;margin:0">2 Players</button>
+          <button class="btn-primary ludo-count-btn" data-count="3" style="padding:10px;font-size:15px;margin:0">3 Players</button>
+          <button class="btn-primary ludo-count-btn" data-count="4" style="padding:10px;font-size:15px;margin:0">4 Players</button>
+        </div>
+      </div>
+
+      <div id="ludo-invite-box" class="hidden" style="margin-top:16px;padding:14px;background:#f1f5f9;border-radius:14px;text-align:left">
+        <div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:6px">SHARE THIS LUDO INVITE LINK:</div>
+        <div style="display:flex;gap:8px">
+          <input id="ludo-invite-url" type="text" readonly style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;color:#0f172a;background:#fff" />
+          <button id="ludo-copy-btn" style="padding:8px 14px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Copy</button>
+        </div>
+        <div id="ludo-invite-status" style="margin-top:8px;font-size:13px;font-weight:600;color:#059669">⏳ Waiting...</div>
+        <div id="ludo-lobby-players" style="margin-top:6px;font-size:12px;color:#334155;font-weight:600"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ludo-screen" class="bp-screen hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="ludo-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">TURN</span><span id="ld-turn" class="stat-value" style="color:#ef4444">Red</span></div>
+      <div class="stat-pill"><span class="stat-label">TIMER</span><span id="ld-timer" class="stat-value" style="color:#38bdf8">30s</span></div>
+      <div class="stat-pill"><span class="stat-label">STATUS</span><span id="ld-status" class="stat-value" style="font-size:15px">Roll Dice</span></div>
+    </div>
+    <canvas id="ludo-canvas" width="540" height="540" class="ludo-canvas"></canvas>
+    <div class="ludo-controls">
+      <div class="ludo-dice-scene">
+        <div id="ld-dice-cube" class="ludo-dice-cube show-1">
+          <div class="dice-face f1"><span></span></div>
+          <div class="dice-face f2"><span></span><span></span></div>
+          <div class="dice-face f3"><span></span><span></span><span></span></div>
+          <div class="dice-face f4"><span></span><span></span><span></span><span></span></div>
+          <div class="dice-face f5"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="dice-face f6"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+      <button id="ld-roll-btn" class="btn-primary" style="width:auto;padding:13px 30px;margin:0">🎲 ROLL DICE</button>
+    </div>
+  </div>
+
+  <div id="ludo-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="ld-go-title" class="gameover-title" style="color:#10b981">RED WINS! 🏆</h2>
+      <p class="subtitle">All 4 tokens reached Home!</p>
+      <button id="ld-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="ld-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Saap Sidhi Royal -->
+  <div id="saap-menu" class="overlay">
+    <div class="menu-card">
+      <button id="saap-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Saap Sidhi <span>Royal</span></h1>
+      <p class="subtitle">Classic 1–100 Snakes & Ladders — climb ladders, dodge snakes, reach 100 first!</p>
+      <button id="saap-cpu-btn" class="btn-primary" style="margin-bottom:10px">🤖 Play vs Computer</button>
+      <button id="saap-local-btn" class="btn-secondary" style="margin-top:0">👥 Play with Friends (Same Device)</button>
+      <div id="saap-count-picker" class="hidden" style="margin-top:14px;padding:14px;background:#f1f5f9;border-radius:14px">
+        <div id="saap-picker-title" style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px">SELECT PLAYERS:</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary saap-count-btn" data-count="2" style="padding:10px;font-size:14px;margin:0">2P</button>
+          <button class="btn-primary saap-count-btn" data-count="3" style="padding:10px;font-size:14px;margin:0">3P</button>
+          <button class="btn-primary saap-count-btn" data-count="4" style="padding:10px;font-size:14px;margin:0">4P</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="saap-screen" class="bp-screen hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="saap-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">TURN</span><span id="ss-turn" class="stat-value" style="color:#ef4444">You</span></div>
+      <div class="stat-pill"><span class="stat-label">POS</span><span id="ss-pos" class="stat-value" style="color:#fbbf24">1</span></div>
+      <div class="stat-pill"><span class="stat-label">TIMER</span><span id="ss-timer" class="stat-value" style="color:#38bdf8">30s</span></div>
+    </div>
+    <canvas id="saap-canvas" width="540" height="540" class="ludo-canvas"></canvas>
+    <div class="ludo-controls">
+      <div class="ludo-dice-scene">
+        <div id="ss-dice-cube" class="ludo-dice-cube show-1">
+          <div class="dice-face f1"><span></span></div>
+          <div class="dice-face f2"><span></span><span></span></div>
+          <div class="dice-face f3"><span></span><span></span><span></span></div>
+          <div class="dice-face f4"><span></span><span></span><span></span><span></span></div>
+          <div class="dice-face f5"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="dice-face f6"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+      <button id="ss-roll-btn" class="btn-primary" style="width:auto;padding:13px 30px;margin:0">🎲 ROLL DICE</button>
+    </div>
+  </div>
+
+  <div id="saap-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="ss-go-title" class="gameover-title" style="color:#10b981">YOU WIN! 🏆</h2>
+      <p class="subtitle">Reached Square 100!</p>
+      <button id="ss-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="ss-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Chess Royal -->
+  <div id="chess-menu" class="overlay">
+    <div class="menu-card">
+      <button id="chess-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Chess <span>Royal</span></h1>
+      <p class="subtitle">Official Chess rules — Castling, En Passant, Check & Checkmate!</p>
+      <button id="chess-cpu-btn" class="btn-primary" style="margin-bottom:10px">🤖 Play vs Computer</button>
+      <button id="chess-local-btn" class="btn-secondary" style="margin-top:0">👥 Play with Friend (Same Device 2P)</button>
+    </div>
+  </div>
+
+  <div id="chess-screen" class="bp-screen hidden" style="justify-content:flex-start;background:transparent;padding-top:12px">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center;position:relative;z-index:2">
+      <button id="chess-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">TURN</span><span id="ch-turn" class="stat-value" style="color:#f8fafc">White</span></div>
+      <div class="stat-pill"><span class="stat-label">TIMER</span><span id="ch-timer" class="stat-value" style="color:#38bdf8">30s</span></div>
+      <div class="stat-pill"><span class="stat-label">STATUS</span><span id="ch-status" class="stat-value" style="font-size:15px">Your Move</span></div>
+    </div>
+    <canvas id="chess-canvas" class="chess-3d-canvas"></canvas>
+  </div>
+
+  <div id="chess-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="ch-go-title" class="gameover-title" style="color:#10b981">WHITE WINS! 🏆</h2>
+      <p id="ch-go-sub" class="subtitle">Checkmate!</p>
+      <button id="chess-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="chess-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Temple Runner 3D -->
+  <div id="temple-container" class="hidden"></div>
+
+  <div id="temple-menu" class="overlay">
+    <div class="menu-card">
+      <button id="temple-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Temple Runner <span>3D</span></h1>
+      <p class="subtitle">Sprint through the ancient temple, jump hurdles, slide fire logs, and grab gold coins!</p>
+      <button id="temple-play-btn" class="btn-primary neon-btn">START RUN</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="temple-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>A/D / ←/→</strong> Lane • <strong>W/↑/Space</strong> Jump • <strong>S/↓</strong> Slide</div>
+        <div><strong>Mobile:</strong> Swipe Left/Right/Up/Down</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="temple-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="tr-score" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">COINS</span><span id="tr-coins" class="stat-value" style="color:#fbbf24">0</span></div>
+      <div class="stat-pill"><span class="stat-label">DIST</span><span id="tr-dist" class="stat-value" style="color:#34d399">0m</span></div>
+    </div>
+    <div class="hud-top-right">
+      <button id="tr-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+    </div>
+    <div id="tr-power-bar" class="powerup-bar"></div>
+  </div>
+
+  <div id="temple-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">TEMPLE TRAP!</h2>
+      <p class="subtitle">You hit an ancient obstacle!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="tr-go-score">0</strong></div>
+        <div class="summary-item"><span>Coins</span><strong id="tr-go-coins">0</strong></div>
+      </div>
+      <button id="temple-retry-btn" class="btn-primary neon-btn">RUN AGAIN</button>
+      <button id="temple-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Ragdoll Archers -->
+  <div id="ragdoll-screen" class="hidden" style="position:fixed;inset:0;z-index:10">
+    <canvas id="ragdoll-canvas" style="display:block;width:100%;height:100%;touch-action:none"></canvas>
+    <div class="hud">
+      <div class="hud-top-left">
+        <div class="stat-pill"><span class="stat-label">HP</span><span id="ra-hp" class="stat-value" style="color:#22c55e">100</span></div>
+        <div class="stat-pill"><span class="stat-label">MODE</span><span id="ra-wave" class="stat-value" style="color:#fbbf24;font-size:16px">Wave 1</span></div>
+        <div class="stat-pill"><span class="stat-label">SCORE</span><span id="ra-score" class="stat-value">0</span></div>
+      </div>
+      <div class="hud-top-right">
+        <button id="ra-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ragdoll-menu" class="overlay">
+    <div class="menu-card">
+      <button id="ragdoll-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Ragdoll <span>Archers</span></h1>
+      <p class="subtitle">Drag anywhere to draw your bow, land headshots, and shoot apples for +HP & Triple Arrows!</p>
+      <button id="ragdoll-cpu-btn" class="btn-primary" style="margin-bottom:10px">🏹 Wave Survival (vs CPU)</button>
+      <button id="ragdoll-2p-btn" class="btn-secondary" style="margin-top:0">👥 2P Duel (Same Device)</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="ragdoll-best-score">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="ragdoll-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="ra-go-title" class="gameover-title">DEFEATED!</h2>
+      <p id="ra-go-sub" class="subtitle">Battle ended!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="ra-go-score">0</strong></div>
+      </div>
+      <button id="ragdoll-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="ragdoll-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Math Pop Kids -->
+  <div id="math-menu" class="overlay">
+    <div class="menu-card">
+      <button id="math-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Math Pop <span>Kids</span></h1>
+      <p class="subtitle">Select your class (Nursery to 5th) — mixed questions with no timer!</p>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">
+        <button class="btn-primary math-class-btn" data-grade="nursery" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#ec4899,#db2777);box-shadow:0 5px 0 #9d174d">🧸 Nursery</button>
+        <button class="btn-primary math-class-btn" data-grade="1" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 5px 0 #047857">⭐ Class 1</button>
+        <button class="btn-primary math-class-btn" data-grade="2" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 5px 0 #1d4ed8">🚀 Class 2</button>
+        <button class="btn-primary math-class-btn" data-grade="3" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#8b5cf6,#7c3aed);box-shadow:0 5px 0 #5b21b6">🎯 Class 3</button>
+        <button class="btn-primary math-class-btn" data-grade="4" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 5px 0 #92400e">🏆 Class 4</button>
+        <button class="btn-primary math-class-btn" data-grade="5" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 5px 0 #991b1b">👑 Class 5</button>
+      </div>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="math-best-score">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="math-screen" class="bp-screen hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="math-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="km-score" class="stat-value">0</span></div>
+      <div class="stat-pill"><span class="stat-label">STREAK</span><span id="km-streak" class="stat-value" style="color:#fbbf24">🔥0</span></div>
+      <div class="stat-pill"><span class="stat-label">LIVES</span><span id="km-lives" class="stat-value" style="font-size:15px">❤️❤️❤️</span></div>
+    </div>
+
+    <div id="km-card" class="math-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div id="km-level" class="math-level-badge" style="margin:0">Nursery</div>
+        <button id="km-speak-btn" class="math-speak-btn" type="button" title="Listen Question">🔊 Speak</button>
+      </div>
+      <div id="km-visual" class="math-visual"></div>
+      <div id="km-question" class="math-question">2 + 3 = ?</div>
+      <div id="km-feedback" class="math-feedback"></div>
+    </div>
+    <div id="km-confetti" class="math-confetti-layer"></div>
+
+    <div id="km-choices" class="math-choices"></div>
+  </div>
+
+  <div id="math-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title" style="color:#38bdf8">GREAT JOB! 🌟</h2>
+      <p class="subtitle">Keep practicing to become a Math Champion!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="km-go-score">0</strong></div>
+        <div class="summary-item"><span>Solved</span><strong id="km-go-solved">0</strong></div>
+      </div>
+      <button id="math-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="math-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- ABCD Phonics Kids -->
+  <div id="abcd-menu" class="overlay">
+    <div class="menu-card">
+      <button id="abcd-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">ABCD <span>Phonics</span></h1>
+      <p class="subtitle">Select your class (Nursery to 5th) or learn A to Z with voice!</p>
+      <button id="abcd-learn-btn" class="btn-primary" style="margin-bottom:12px;background:linear-gradient(135deg,#ec4899,#db2777);box-shadow:0 5px 0 #9d174d">🔤 Learn A to Z</button>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">
+        <button class="btn-primary abcd-class-btn" data-grade="nursery" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#f43f5e,#e11d48);box-shadow:0 4px 0 #9f1239">🧸 Nursery</button>
+        <button class="btn-primary abcd-class-btn" data-grade="1" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 4px 0 #047857">⭐ Class 1</button>
+        <button class="btn-primary abcd-class-btn" data-grade="2" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 4px 0 #1d4ed8">🚀 Class 2</button>
+        <button class="btn-primary abcd-class-btn" data-grade="3" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#8b5cf6,#7c3aed);box-shadow:0 4px 0 #5b21b6">🎯 Class 3</button>
+        <button class="btn-primary abcd-class-btn" data-grade="4" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 0 #92400e">🏆 Class 4</button>
+        <button class="btn-primary abcd-class-btn" data-grade="5" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#0ea5e9,#0284c7);box-shadow:0 4px 0 #0369a1">👑 Class 5</button>
+      </div>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="abcd-best-score">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="abcd-screen" class="bp-screen hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="abcd-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div id="ab-hud-quiz" style="display:flex;gap:10px">
+        <div class="stat-pill"><span class="stat-label">SCORE</span><span id="ab-score" class="stat-value">0</span></div>
+        <div class="stat-pill"><span class="stat-label">STREAK</span><span id="ab-streak" class="stat-value" style="color:#fbbf24">🔥0</span></div>
+        <div class="stat-pill"><span class="stat-label">LIVES</span><span id="ab-lives" class="stat-value" style="font-size:15px">❤️❤️❤️</span></div>
+      </div>
+    </div>
+
+    <div id="ab-card" class="math-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div id="ab-badge" class="math-level-badge" style="margin:0">ABCD Quiz</div>
+        <button id="ab-speak-btn" class="math-speak-btn" type="button">🔊 Speak</button>
+      </div>
+      <div id="ab-visual" class="abcd-sticker-box">🍎</div>
+      <div id="ab-question" class="math-question">For Apple?</div>
+      <div id="ab-learn-nav" class="hidden" style="display:flex;justify-content:center;gap:12px;margin-top:12px">
+        <button id="ab-prev-btn" class="math-speak-btn" type="button">◀ Prev</button>
+        <button id="ab-next-btn" class="math-speak-btn" type="button">Next ▶</button>
+      </div>
+      <div id="ab-feedback" class="math-feedback"></div>
+    </div>
+
+    <div id="ab-choices" class="math-choices"></div>
+    <div id="ab-learn-grid" class="abcd-learn-grid hidden"></div>
+    <div id="ab-confetti" class="math-confetti-layer"></div>
+  </div>
+
+  <div id="abcd-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title" style="color:#ec4899">SUPER STAR! 🌟</h2>
+      <p class="subtitle">Great ABCD practice!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="ab-go-score">0</strong></div>
+        <div class="summary-item"><span>Solved</span><strong id="ab-go-solved">0</strong></div>
+      </div>
+      <button id="abcd-retry-btn" class="btn-primary">PLAY AGAIN</button>
+      <button id="abcd-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- BloxdHop.io -->
+  <div id="bloxd-container" class="hidden"></div>
+
+  <div id="bloxd-menu" class="overlay">
+    <div class="menu-card">
+      <button id="bloxd-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">BloxdHop<span>.io</span></h1>
+      <p class="subtitle">3D Voxel Sky Parkour — hop across floating blocks, bounce pads &amp; checkpoints!</p>
+      <button id="bloxd-play-btn" class="btn-primary">PLAY PARKOUR</button>
+      <div class="best-score-banner">
+        <span>Best Stage: <strong id="bloxd-best-stage">1</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>WASD / Arrows</strong> Move • <strong>Space</strong> Jump • <strong>Drag Mouse</strong> Look</div>
+        <div><strong>Mobile:</strong> Drag Left to Move • Tap <strong>⬆️</strong> to Jump</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bloxd-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">STAGE</span><span id="bh-stage" class="stat-value">1</span></div>
+      <div class="stat-pill"><span class="stat-label">PROG</span><span id="bh-pct" class="stat-value" style="color:#38bdf8">0%</span></div>
+      <div class="stat-pill"><span class="stat-label">TIME</span><span id="bh-time" class="stat-value" style="color:#fbbf24">0.0s</span></div>
+    </div>
+    <div class="hud-top-right">
+      <button id="bh-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+    </div>
+    <button id="bh-jump-btn" class="mobile-boost-btn" style="left:auto;right:20px;background:linear-gradient(135deg,#38bdf8,#2563eb)">⬆️</button>
+  </div>
+
+  <div id="bloxd-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="bh-go-title" class="gameover-title" style="color:#10b981">STAGE CLEAR! 🏆</h2>
+      <p id="bh-go-sub" class="subtitle">You reached the Finish Block!</p>
+      <button id="bloxd-next-btn" class="btn-primary">NEXT STAGE</button>
+      <button id="bloxd-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- StrikeZone 3D FPS -->
+  <div id="fps-container" class="hidden"></div>
+
+  <div id="fps-menu" class="overlay">
+    <div class="menu-card">
+      <button id="fps-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">StrikeZone <span>3D FPS</span></h1>
+      <p class="subtitle">Fast-paced 3D tactical arena shooter — land headshots, use cover &amp; rack up kills!</p>
+      <button id="fps-play-btn" class="btn-primary neon-btn">DEPLOY TO ARENA</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="fps-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>WASD</strong> Move • <strong>Click</strong> Lock Aim &amp; Fire • <strong>R</strong> Reload • <strong>Space</strong> Jump</div>
+        <div><strong>Mobile:</strong> Drag Left Move • Drag Right Aim • Tap <strong>🔥</strong> Fire</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fps-hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="stat-pill"><span class="stat-label">HP</span><span id="fz-hp" class="stat-value" style="color:#22c55e">100</span></div>
+      <div class="stat-pill"><span class="stat-label">KILLS</span><span id="fz-kills" class="stat-value" style="color:#f97316">0</span></div>
+      <div class="stat-pill"><span class="stat-label">AMMO</span><span id="fz-ammo" class="stat-value" style="color:#fbbf24">30/30</span></div>
+    </div>
+    <div class="hud-top-right">
+      <button id="fz-exit-btn" class="icon-btn" title="Back to Portal">✕</button>
+    </div>
+    <div id="fz-crosshair" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid rgba(255,255,255,0.85);border-radius:50%;pointer-events:none">
+      <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#f97316"></div>
+    </div>
+    <button id="fz-fire-btn" class="mobile-boost-btn" style="left:auto;right:20px;background:linear-gradient(135deg,#ef4444,#b91c1c)">🔥</button>
+    <button id="fz-reload-btn" class="mobile-boost-btn" style="left:auto;right:96px;width:52px;height:52px;font-size:20px;background:linear-gradient(135deg,#3b82f6,#1d4ed8)">🔄</button>
+  </div>
+
+  <div id="fps-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 class="gameover-title">ELIMINATED!</h2>
+      <p class="subtitle">Mission failed in StrikeZone Arena!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Kills</span><strong id="fz-go-kills">0</strong></div>
+        <div class="summary-item"><span>Score</span><strong id="fz-go-score">0</strong></div>
+      </div>
+      <button id="fps-retry-btn" class="btn-primary neon-btn">REDEPLOY</button>
+      <button id="fps-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Words of Wonders -->
+  <div id="wow-menu" class="overlay">
+    <div class="menu-card">
+      <button id="wow-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Words of <span>Wonders</span></h1>
+      <p class="subtitle">Connect letters on the wheel to solve intersecting crossword puzzles!</p>
+      <button id="wow-play-btn" class="btn-primary">PLAY PUZZLE</button>
+      <div class="best-score-banner">
+        <span>Best Level: <strong id="wow-best-lvl">1</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="wow-screen" class="bp-screen wow-screen-bg hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="wow-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">LEVEL</span><span id="ww-level" class="stat-value">1</span></div>
+      <div class="stat-pill"><span class="stat-label">WORDS</span><span id="ww-words-count" class="stat-value" style="color:#34d399">0/4</span></div>
+      <div class="stat-pill"><span class="stat-label">COINS</span><span id="ww-coins" class="stat-value" style="color:#fbbf24">60</span></div>
+    </div>
+
+    <div id="ww-word-chips" class="wow-word-chips"></div>
+    <div id="ww-grid" class="wow-grid"></div>
+    <div id="ww-preview" class="wow-preview"></div>
+
+    <div class="wow-wheel-wrap" style="position:relative">
+      <svg id="ww-svg" width="224" height="224" style="position:absolute;inset:0;pointer-events:none;z-index:1"></svg>
+      <div id="ww-wheel" class="wow-wheel" style="touch-action:none"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button id="ww-shuffle-btn" class="icon-btn" title="Shuffle">🔀</button>
+      <button id="ww-clear-btn" class="icon-btn" title="Clear">✕</button>
+      <button id="ww-submit-btn" class="btn-primary" style="width:auto;padding:10px 26px;margin:0;font-size:17px">✓ CHECK</button>
+      <button id="ww-hint-btn" class="icon-btn" title="Hint (20 Coins)">💡</button>
+    </div>
+  </div>
+
+  <div id="wow-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="ww-go-title" class="gameover-title" style="color:#10b981">LEVEL COMPLETE! 🏆</h2>
+      <p class="subtitle">All crossword words discovered!</p>
+      <button id="wow-next-btn" class="btn-primary">NEXT LEVEL</button>
+      <button id="wow-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
+  <!-- Matching Moments -->
+  <div id="mm-menu" class="overlay">
+    <div class="menu-card">
+      <button id="mm-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Matching <span>Moments</span></h1>
+      <p class="subtitle">Flip 3D cards, memorize pairs, and clear progressive stages!</p>
+      <button id="mm-play-btn" class="btn-primary" style="margin-bottom:10px">🃏 START STAGE 1</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="mm-best-score">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="mm-screen" class="bp-screen hidden">
+    <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
+      <button id="mm-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
+      <div class="stat-pill"><span class="stat-label">STAGE</span><span id="mm-stage" class="stat-value">1</span></div>
+      <div class="stat-pill"><span class="stat-label">PAIRS</span><span id="mm-pairs" class="stat-value" style="color:#34d399">0/3</span></div>
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="mm-score" class="stat-value" style="color:#fbbf24">0</span></div>
+      <button id="mm-peek-btn" class="math-speak-btn" type="button">👁️ Peek (1)</button>
+    </div>
+    <div id="mm-grid" class="mm-grid"></div>
+  </div>
+
+  <div id="mm-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="mm-go-title" class="gameover-title" style="color:#a855f7">STAGE 1 CLEAR! 🏆</h2>
+      <p class="subtitle">Great memory!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="mm-go-score">0</strong></div>
+        <div class="summary-item"><span>Moves</span><strong id="mm-go-moves">0</strong></div>
+      </div>
+      <button id="mm-next-btn" class="btn-primary">NEXT STAGE ▶</button>
+      <button id="mm-go-portal" class="btn-secondary">All Games Portal</button>
     </div>
   </div>
 
