@@ -1,0 +1,22 @@
+{
+  "name": "Sofment Games — Free Online 3D Arcade Hub",
+  "short_name": "Sofment Games",
+  "description": "Play free online 3D games, Ludo, Chess, 8 Ball Pool, Temple Runner, BloxdHop.io, FPS Shooter, and Kids Learning Games on games.sofment.in.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111116",
+  "theme_color": "#111116",
+  "icons": [
+    {
+      "src": "/logo-3d.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

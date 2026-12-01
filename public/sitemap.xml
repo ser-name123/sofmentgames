@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://games.sofment.in/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://games.sofment.in/logo-3d.jpg</image:loc>
+      <image:title>Sofment Games Arcade Hub Logo</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/ludo-royal.jpg</image:loc>
+      <image:title>Ludo Royal Online</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/chess-royal.jpg</image:loc>
+      <image:title>Chess Royal 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/temple-run.jpg</image:loc>
+      <image:title>Temple Runner 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/pool-8ball.jpg</image:loc>
+      <image:title>8 Ball Pool 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/saap-sidhi.jpg</image:loc>
+      <image:title>Saap Sidhi Royal Snakes and Ladders</image:title>
+    </image:image>
+  </url>
+</urlset>
