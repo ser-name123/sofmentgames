@@ -2320,18 +2320,25 @@ initPortal((gameId) => {
 }, showFeedToast);
 
 if (!urlLudoRoom && !urlPoolRoom) {
-  const saved = getSavedSession();
-  if (saved && GAME_SESSION_MAP[saved.gameId]) {
-    const entry = GAME_SESSION_MAP[saved.gameId];
-    isRestoringSession = true;
-    try {
-      entry.openMenu();
-      if (saved.step === 'play') {
-        entry.startPlay(saved.opts || {});
+  const hashMatch = window.location.hash.match(/^#(menu|play)=([a-z0-9-]+)$/);
+  if (hashMatch) {
+    const [, hashStep, hashGameId] = hashMatch;
+    const entry = GAME_SESSION_MAP[hashGameId];
+    if (entry) {
+      const saved = getSavedSession();
+      const opts = saved && saved.gameId === hashGameId ? (saved.opts || {}) : {};
+      isRestoringSession = true;
+      try {
+        entry.openMenu();
+        if (hashStep === 'play') {
+          entry.startPlay(opts);
+        }
+      } finally {
+        isRestoringSession = false;
       }
-    } finally {
-      isRestoringSession = false;
     }
+  } else {
+    localStorage.removeItem(SESSION_KEY);
   }
 }
 
