@@ -910,7 +910,7 @@ export class MxOffroadGame {
             this.launchedRamp = r;
             this.vy = Math.max(11.5, r.boostY * 0.72 + this.speed * 0.16);
             this.grounded = false;
-            sound.boost();
+            sound.nitro();
           }
         }
       }
@@ -944,7 +944,7 @@ export class MxOffroadGame {
             const bonus = completedFlips * 150;
             this.score += bonus;
             this.nitro = Math.min(100, this.nitro + completedFlips * 35);
-            sound.score();
+            sound.powerup();
             this.callbacks.onNotice?.(`🔥 ${completedFlips > 1 ? `${completedFlips}x ` : ''}STUNT FLIP! +${bonus} pts!`);
           }
           for (let i = 0; i < 4; i++) this.spawnDust(this.bikeX, groundY, this.bikeZ);
@@ -984,11 +984,11 @@ export class MxOffroadGame {
         if (p.type === 'coin') {
           this.coins += 1;
           this.score += 50;
-          sound.coin();
+          sound.pickup();
         } else {
           this.nitro = Math.min(100, this.nitro + 40);
           this.score += 75;
-          sound.boost();
+          sound.nitro();
           this.callbacks.onNotice?.('⚡ Nitro Refill!');
         }
       }
