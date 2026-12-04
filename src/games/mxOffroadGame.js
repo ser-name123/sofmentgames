@@ -196,12 +196,13 @@ export class MxOffroadGame {
     this.roll = 0;
     this.airPitchAccum = 0;
     this.grounded = true;
-    this.launchedRamp = null;
-    this.riderGroup.position.set(0, 0, 0);
-    this.riderGroup.rotation.set(0, 0, 0);
-    this.bikeGroup.visible = true;
     this.wheelSpin = 0;
     this.launchedRamp = null;
+    this.crashTimer = 0;
+    this.crashReason = '';
+    this.crashRollDir = 1;
+    this.cameraShake = 0;
+    this.riderCrash = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0 };
 
     this.keys = { up: false, down: false, left: false, right: false, boost: false };
 
