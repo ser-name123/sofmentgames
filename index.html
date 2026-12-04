@@ -927,6 +927,68 @@
     </div>
   </div>
 
+  <!-- MX OffRoad Master 3D -->
+  <div id="mx-container" class="hidden"></div>
+
+  <div id="mx-menu" class="overlay">
+    <div class="menu-card neon-card">
+      <button id="mx-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">MX OffRoad <span>Master</span></h1>
+      <p class="subtitle">Shred 3D mountain trails, launch off ramps, land backflips &amp; hit Nitro!</p>
+      <button id="mx-career-btn" class="btn-primary neon-btn" style="margin-bottom:10px">🏔️ MOUNTAIN RIDE (STAGES)</button>
+      <button id="mx-free-btn" class="btn-secondary" style="margin-bottom:12px">🔥 FREE STUNT RIDE</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="mx-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>A/D</strong> or <strong>←/→</strong> Steer • <strong>W/S</strong> or <strong>↑/↓</strong> Gas &amp; Mid-Air Flips • <strong>Space</strong> Nitro</div>
+        <div><strong>Mobile:</strong> Use on-screen Steer, Gas &amp; Nitro buttons</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mx-hud" class="hud hidden">
+    <div class="hud-top-left" style="flex-wrap:wrap">
+      <button id="mx-exit-btn" class="back-link-btn" style="margin:0;padding:8px 12px;background:rgba(15,23,42,0.85);border-radius:12px">← Back</button>
+      <div class="stat-pill"><span class="stat-label">STAGE</span><span id="mx-stage" class="stat-value">1</span></div>
+      <div class="stat-pill"><span class="stat-label">SPEED</span><span id="mx-speed" class="stat-value" style="color:#38bdf8">0 KM/H</span></div>
+      <div class="stat-pill"><span class="stat-label">PROGRESS</span><span id="mx-pct" class="stat-value" style="color:#4ade80">0%</span></div>
+      <div class="stat-pill"><span class="stat-label">FLIPS</span><span id="mx-flips" class="stat-value" style="color:#f97316">0</span></div>
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="mx-score" class="stat-value" style="color:#fbbf24">0</span></div>
+      <div class="stat-pill"><span class="stat-label">LIVES</span><span id="mx-lives" class="stat-value">❤️❤️❤️</span></div>
+    </div>
+    <div class="boost-container">
+      <div class="boost-label">🔥 NITRO <span id="mx-nitro-pct">100%</span></div>
+      <div class="boost-track"><div id="mx-nitro-fill" class="boost-fill"></div></div>
+    </div>
+    <div class="touch-controls-bar" style="position:fixed;bottom:18px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none">
+      <div style="display:flex;gap:10px;pointer-events:auto">
+        <button id="mx-left-btn" class="icon-btn" style="width:58px;height:58px;font-size:22px">◀</button>
+        <button id="mx-right-btn" class="icon-btn" style="width:58px;height:58px;font-size:22px">▶</button>
+      </div>
+      <div style="display:flex;gap:10px;pointer-events:auto">
+        <button id="mx-gas-btn" class="icon-btn" style="width:62px;height:58px;font-size:18px;background:rgba(34,197,94,0.35)">▲</button>
+        <button id="mx-boost-btn" class="icon-btn" style="width:62px;height:58px;font-size:20px;background:rgba(249,115,22,0.45)">🔥</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mx-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="mx-go-title" class="gameover-title">WIPEOUT!</h2>
+      <p id="mx-go-reason" class="subtitle">Trail run finished!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="mx-go-score">0</strong></div>
+        <div class="summary-item"><span>Distance</span><strong id="mx-go-dist">0m</strong></div>
+        <div class="summary-item"><span>Flips</span><strong id="mx-go-flips">0</strong></div>
+        <div class="summary-item"><span>Coins</span><strong id="mx-go-coins">0</strong></div>
+      </div>
+      <button id="mx-next-btn" class="btn-primary">NEXT STAGE ▶</button>
+      <button id="mx-retry-btn" class="btn-secondary">RETRY</button>
+      <button id="mx-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
   <!-- 3D Game Canvas Container (Cubes by Sofment) -->
   <div id="game-container" class="hidden"></div>
 

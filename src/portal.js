@@ -172,6 +172,15 @@ export const PORTAL_GAMES = [
     accent: '#a855f7',
     cover: '/covers/matching-moments.svg',
   },
+  {
+    id: 'mx-offroad-master',
+    title: 'MX OffRoad Master',
+    category: 'Racing',
+    tags: ['3D Dirtbike', 'Stunts & Flips'],
+    playable: true,
+    accent: '#f97316',
+    cover: '/covers/mx-offroad-master.jpg',
+  },
 ];
 
 export const PORTAL_CATEGORIES = [

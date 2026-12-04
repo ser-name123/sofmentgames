@@ -18,6 +18,7 @@ import { BloxdHopGame } from './games/bloxdHopGame.js';
 import { StrikeZoneFpsGame } from './games/strikeZoneFpsGame.js';
 import { WordsWondersGame } from './games/wordsWondersGame.js';
 import { MatchingMomentsGame } from './games/matchingMomentsGame.js';
+import { MxOffroadGame } from './games/mxOffroadGame.js';
 import { sound } from './audio.js';
 import { initPortal } from './portal.js';
 
@@ -70,6 +71,7 @@ let bloxdGame = null;
 let fpsGame = null;
 let wowGame = null;
 let mmGame = null;
+let mxGame = null;
 const ndKeys = { left: false, right: false };
 const gsKeys = { left: false, right: false, up: false, down: false };
 
@@ -2097,6 +2099,117 @@ document.getElementById('mm-back-portal').addEventListener('click', exitMmToPort
 document.getElementById('mm-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('mm-go-portal').addEventListener('click', exitMmToPortal);
 
+// ==================== MX OFFROAD MASTER 3D ====================
+const mxContainer = document.getElementById('mx-container');
+const mxMenu = document.getElementById('mx-menu');
+const mxHud = document.getElementById('mx-hud');
+const mxGameover = document.getElementById('mx-gameover');
+let mxMode = 'career';
+let mxStage = 1;
+
+function openMxMenu() {
+  portalScreen.classList.add('hidden');
+  mxContainer.classList.remove('hidden');
+  mxHud.classList.add('hidden');
+  mxGameover.classList.remove('active');
+  document.getElementById('mx-best-score').textContent = localStorage.getItem('mx_best_score') || '0';
+  if (!mxGame) {
+    mxGame = new MxOffroadGame(mxContainer, {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        document.getElementById('mx-stage').textContent = s.mode === 'free' ? 'FREE' : s.stage;
+        document.getElementById('mx-speed').textContent = `${s.speed} KM/H`;
+        document.getElementById('mx-pct').textContent = s.mode === 'free' ? `${s.distance}m` : `${s.pct}%`;
+        document.getElementById('mx-flips').textContent = s.flips;
+        document.getElementById('mx-score').textContent = s.score;
+        document.getElementById('mx-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
+        document.getElementById('mx-nitro-pct').textContent = `${s.nitro}%`;
+        document.getElementById('mx-nitro-fill').style.width = `${s.nitro}%`;
+      },
+      onGameOver: (s) => {
+        mxHud.classList.add('hidden');
+        mxGameover.classList.add('active');
+        document.getElementById('mx-go-title').textContent = s.won ? `STAGE ${s.stage} CLEAR! 🏆` : 'WIPEOUT! 💥';
+        document.getElementById('mx-go-title').style.color = s.won ? '#22c55e' : '#ef4444';
+        document.getElementById('mx-go-reason').textContent = s.reason;
+        document.getElementById('mx-go-score').textContent = s.score;
+        document.getElementById('mx-go-dist').textContent = `${s.distance}m`;
+        document.getElementById('mx-go-flips').textContent = s.flips;
+        document.getElementById('mx-go-coins').textContent = s.coins;
+        document.getElementById('mx-next-btn').style.display = s.won ? 'block' : 'none';
+        if (s.won) mxStage = s.stage + 1;
+        const prev = Number(localStorage.getItem('mx_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('mx_best_score', String(s.score));
+      },
+    });
+  }
+  mxMenu.classList.add('active');
+  saveNavSession('mx-offroad-master', 'menu');
+}
+
+function startMxMatch(mode = 'career', stage = 1) {
+  sound.init();
+  mxMode = mode;
+  mxStage = stage;
+  mxMenu.classList.remove('active');
+  mxGameover.classList.remove('active');
+  mxHud.classList.remove('hidden');
+  mxGame.startMatch(mode, stage);
+  saveNavSession('mx-offroad-master', 'play', { mode, stage });
+}
+
+function exitMxToPortal() {
+  if (mxGame) { mxGame.destroy(); mxGame = null; }
+  mxContainer.classList.add('hidden');
+  mxMenu.classList.remove('active');
+  mxHud.classList.add('hidden');
+  mxGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+  clearNavSession();
+}
+
+document.getElementById('mx-career-btn').addEventListener('click', () => startMxMatch('career', 1));
+document.getElementById('mx-free-btn').addEventListener('click', () => startMxMatch('free', 1));
+document.getElementById('mx-next-btn').addEventListener('click', () => startMxMatch('career', mxStage));
+document.getElementById('mx-retry-btn').addEventListener('click', () => startMxMatch(mxMode, mxStage));
+document.getElementById('mx-back-portal').addEventListener('click', exitMxToPortal);
+document.getElementById('mx-exit-btn').addEventListener('click', () => backOneStep());
+document.getElementById('mx-go-portal').addEventListener('click', exitMxToPortal);
+
+const bindMxHold = (id, key) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const set = (v) => { if (mxGame) mxGame.setInput(key, v); };
+  el.addEventListener('mousedown', () => set(true));
+  el.addEventListener('mouseup', () => set(false));
+  el.addEventListener('mouseleave', () => set(false));
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); set(true); });
+  el.addEventListener('touchend', () => set(false));
+};
+bindMxHold('mx-left-btn', 'left');
+bindMxHold('mx-right-btn', 'right');
+bindMxHold('mx-gas-btn', 'up');
+bindMxHold('mx-boost-btn', 'boost');
+
+window.addEventListener('keydown', (e) => {
+  if (!mxGame || !mxGame.running) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') mxGame.setInput('up', true);
+  if (k === 's' || e.key === 'ArrowDown') mxGame.setInput('down', true);
+  if (k === 'a' || e.key === 'ArrowLeft') mxGame.setInput('left', true);
+  if (k === 'd' || e.key === 'ArrowRight') mxGame.setInput('right', true);
+  if (e.code === 'Space' || e.key === 'Shift') { e.preventDefault(); mxGame.setInput('boost', true); }
+});
+window.addEventListener('keyup', (e) => {
+  if (!mxGame) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') mxGame.setInput('up', false);
+  if (k === 's' || e.key === 'ArrowDown') mxGame.setInput('down', false);
+  if (k === 'a' || e.key === 'ArrowLeft') mxGame.setInput('left', false);
+  if (k === 'd' || e.key === 'ArrowRight') mxGame.setInput('right', false);
+  if (e.code === 'Space' || e.key === 'Shift') mxGame.setInput('boost', false);
+});
+
 const SESSION_KEY = 'sofment_active_session';
 let isRestoringSession = false;
 let isSteppingBack = false;
@@ -2194,6 +2307,7 @@ const GAME_SESSION_MAP = {
   'strikezone-fps': { hasMenu: true, openMenu: openFpsMenu, exit: exitFpsToPortal, startPlay: () => startFpsMatch() },
   'words-wonders': { hasMenu: true, openMenu: openWowMenu, exit: exitWowToPortal, startPlay: (o) => startWowMatch(o?.levelIdx || 0, o) },
   'matching-moments': { hasMenu: true, openMenu: openMmMenu, exit: exitMmToPortal, startPlay: (o) => startMmMatch(o?.stage || 1, !!o?.keepScore) },
+  'mx-offroad-master': { hasMenu: true, openMenu: openMxMenu, exit: exitMxToPortal, startPlay: (o) => startMxMatch(o?.mode || 'career', o?.stage || 1) },
 };
 
 initPortal((gameId) => {
