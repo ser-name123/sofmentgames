@@ -629,7 +629,11 @@
     <div class="menu-card">
       <button id="math-back-portal" class="back-link-btn">← Back to Sofment Games</button>
       <h1 class="game-title">Math Pop <span>Kids</span></h1>
-      <p class="subtitle">Select your class (Nursery to 5th) — mixed questions with no timer!</p>
+      <p class="subtitle">Learn 1–100 counting, 2–10 tables, or play class-wise math quiz!</p>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">
+        <button id="math-count-btn" class="btn-primary" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#06b6d4,#0891b2);box-shadow:0 4px 0 #155e75">🔢 1–100 Count</button>
+        <button id="math-tables-btn" class="btn-primary" style="padding:11px;font-size:15px;margin:0;background:linear-gradient(135deg,#a855f7,#9333ea);box-shadow:0 4px 0 #6b21a8">✖️ Tables 2–10</button>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">
         <button class="btn-primary math-class-btn" data-grade="nursery" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#ec4899,#db2777);box-shadow:0 5px 0 #9d174d">🧸 Nursery</button>
         <button class="btn-primary math-class-btn" data-grade="1" style="padding:12px;font-size:16px;margin:0;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 5px 0 #047857">⭐ Class 1</button>
@@ -647,15 +651,20 @@
   <div id="math-screen" class="bp-screen hidden">
     <div class="bp-topbar" style="flex-wrap:wrap;justify-content:center">
       <button id="math-exit-btn" class="back-link-btn" style="margin:0">← Back to Sofment Games</button>
-      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="km-score" class="stat-value">0</span></div>
-      <div class="stat-pill"><span class="stat-label">STREAK</span><span id="km-streak" class="stat-value" style="color:#fbbf24">🔥0</span></div>
-      <div class="stat-pill"><span class="stat-label">LIVES</span><span id="km-lives" class="stat-value" style="font-size:15px">❤️❤️❤️</span></div>
+      <div id="km-hud-quiz" style="display:flex;gap:10px">
+        <div class="stat-pill"><span class="stat-label">SCORE</span><span id="km-score" class="stat-value">0</span></div>
+        <div class="stat-pill"><span class="stat-label">STREAK</span><span id="km-streak" class="stat-value" style="color:#fbbf24">🔥0</span></div>
+        <div class="stat-pill"><span class="stat-label">LIVES</span><span id="km-lives" class="stat-value" style="font-size:15px">❤️❤️❤️</span></div>
+      </div>
     </div>
 
     <div id="km-card" class="math-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
         <div id="km-level" class="math-level-badge" style="margin:0">Nursery</div>
-        <button id="km-speak-btn" class="math-speak-btn" type="button" title="Listen Question">🔊 Speak</button>
+        <div style="display:flex;gap:6px">
+          <button id="km-autoplay-btn" class="math-speak-btn hidden" type="button" style="background:rgba(236,72,153,0.22);border-color:rgba(236,72,153,0.55);color:#f9a8d4">▶ Auto Play</button>
+          <button id="km-speak-btn" class="math-speak-btn" type="button">🔊 Speak</button>
+        </div>
       </div>
       <div id="km-visual" class="math-visual"></div>
       <div id="km-question" class="math-question">2 + 3 = ?</div>
@@ -664,6 +673,7 @@
     <div id="km-confetti" class="math-confetti-layer"></div>
 
     <div id="km-choices" class="math-choices"></div>
+    <div id="km-learn-area" class="km-learn-area hidden"></div>
   </div>
 
   <div id="math-gameover" class="overlay">

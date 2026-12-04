@@ -1308,6 +1308,78 @@ function openMathMenu() {
   if (!mathGame) {
     mathGame = new KidsMathGame({
       onUpdate: (s) => {
+        const hudQuiz = document.getElementById('km-hud-quiz');
+        const choicesEl = document.getElementById('km-choices');
+        const learnArea = document.getElementById('km-learn-area');
+        const autoBtn = document.getElementById('km-autoplay-btn');
+
+        if (s.learnMode === 'count100') {
+          hudQuiz.classList.add('hidden');
+          choicesEl.classList.add('hidden');
+          learnArea.classList.remove('hidden');
+          autoBtn.classList.remove('hidden');
+          autoBtn.textContent = s.autoPlaying ? '⏸ Stop' : '▶ Play 1–100';
+          document.getElementById('km-level').textContent = '1 to 100 Count';
+          document.getElementById('km-visual').textContent = '';
+          document.getElementById('km-question').textContent = String(s.countNum);
+          document.getElementById('km-feedback').textContent = '';
+
+          learnArea.innerHTML = '';
+          const grid = document.createElement('div');
+          grid.className = 'km-count-grid';
+          for (let n = 1; n <= 100; n++) {
+            const b = document.createElement('button');
+            b.className = `km-num-pill ${n === s.countNum ? 'active' : ''}`;
+            b.textContent = n;
+            b.addEventListener('click', () => mathGame.selectCountNum(n));
+            grid.appendChild(b);
+          }
+          learnArea.appendChild(grid);
+          return;
+        }
+
+        if (s.learnMode === 'tables') {
+          hudQuiz.classList.add('hidden');
+          choicesEl.classList.add('hidden');
+          learnArea.classList.remove('hidden');
+          autoBtn.classList.remove('hidden');
+          autoBtn.textContent = s.autoPlaying ? '⏸ Stop' : `▶ Play Table ${s.tableNum}`;
+          document.getElementById('km-level').textContent = `Table of ${s.tableNum}`;
+          document.getElementById('km-visual').textContent = '';
+          document.getElementById('km-question').textContent = `${s.tableNum} × ${s.tableRow} = ${s.tableNum * s.tableRow}`;
+          document.getElementById('km-feedback').textContent = '';
+
+          learnArea.innerHTML = '';
+          const tabs = document.createElement('div');
+          tabs.className = 'km-table-tabs';
+          for (let t = 2; t <= 10; t++) {
+            const tb = document.createElement('button');
+            tb.className = `km-num-pill ${t === s.tableNum ? 'active' : ''}`;
+            tb.style.padding = '7px 13px';
+            tb.textContent = t;
+            tb.addEventListener('click', () => mathGame.selectTable(t));
+            tabs.appendChild(tb);
+          }
+          learnArea.appendChild(tabs);
+
+          const rows = document.createElement('div');
+          rows.className = 'km-table-rows';
+          for (let r = 1; r <= 10; r++) {
+            const rb = document.createElement('button');
+            rb.className = `km-table-row ${r === s.tableRow ? 'active' : ''}`;
+            rb.textContent = `${s.tableNum} × ${r} = ${s.tableNum * r}`;
+            rb.addEventListener('click', () => mathGame.selectTableRow(r));
+            rows.appendChild(rb);
+          }
+          learnArea.appendChild(rows);
+          return;
+        }
+
+        hudQuiz.classList.remove('hidden');
+        choicesEl.classList.remove('hidden');
+        learnArea.classList.add('hidden');
+        autoBtn.classList.add('hidden');
+
         document.getElementById('km-score').textContent = s.score;
         document.getElementById('km-streak').textContent = `🔥${s.streak}`;
         document.getElementById('km-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
@@ -1395,6 +1467,18 @@ function exitMathToPortal() {
   portalScreen.classList.remove('hidden');
 }
 
+function startMathSpecial(kind) {
+  sound.init();
+  mathMenu.classList.remove('active');
+  mathGameover.classList.remove('active');
+  mathScreen.classList.remove('hidden');
+  if (kind === 'count100') mathGame.startCount100();
+  else mathGame.startTables();
+}
+
+document.getElementById('math-count-btn').addEventListener('click', () => startMathSpecial('count100'));
+document.getElementById('math-tables-btn').addEventListener('click', () => startMathSpecial('tables'));
+document.getElementById('km-autoplay-btn').addEventListener('click', () => mathGame && mathGame.toggleAutoPlay());
 document.querySelectorAll('.math-class-btn').forEach((btn) => {
   btn.addEventListener('click', () => startMathMatch(btn.dataset.grade));
 });

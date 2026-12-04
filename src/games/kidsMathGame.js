@@ -30,6 +30,12 @@ export class KidsMathGame {
     this.qCounter = 0;
     this.running = false;
     this.locked = false;
+    this.learnMode = null; // null | 'count100' | 'tables'
+    this.countNum = 1;
+    this.tableNum = 2;
+    this.tableRow = 1;
+    this.autoPlaying = false;
+    this.autoTimer = null;
     this.currentQ = null;
     this.femaleVoice = null;
     if ('speechSynthesis' in window) {
@@ -67,8 +73,11 @@ export class KidsMathGame {
     return this.femaleVoice;
   }
 
-  speak(text, delayMs = 0) {
-    if (!('speechSynthesis' in window) || !text) return;
+  speak(text, delayMs = 0, onEnd = null) {
+    if (!('speechSynthesis' in window) || !text) {
+      if (onEnd) setTimeout(onEnd, 1200);
+      return;
+    }
     const run = (retries = 0) => {
       try {
         const voice = this.pickFemaleEnglishVoice();
@@ -83,25 +92,146 @@ export class KidsMathGame {
         u.rate = 0.86;
         u.pitch = 1.05;
         u.volume = 1.0;
+        if (onEnd) {
+          let done = false;
+          const finish = () => { if (!done) { done = true; onEnd(); } };
+          u.onend = finish;
+          u.onerror = finish;
+          setTimeout(finish, 3000);
+        }
         window.speechSynthesis.speak(u);
-      } catch { /* ignore speech errors */ }
+      } catch {
+        if (onEnd) setTimeout(onEnd, 1200);
+      }
     };
     if (delayMs > 0) setTimeout(() => run(0), delayMs);
     else run(0);
   }
 
   repeatQuestion() {
-    if (this.currentQ?.spoken) this.speak(this.currentQ.spoken);
+    if (this.learnMode === 'count100') {
+      this.speak(String(this.countNum));
+    } else if (this.learnMode === 'tables') {
+      this.speak(`${this.tableNum} times ${this.tableRow} equals ${this.tableNum * this.tableRow}`);
+    } else if (this.currentQ?.spoken) {
+      this.speak(this.currentQ.spoken);
+    }
+  }
+
+  stopAutoPlay() {
+    this.autoPlaying = false;
+    if (this.autoTimer) {
+      clearTimeout(this.autoTimer);
+      this.autoTimer = null;
+    }
   }
 
   destroy() {
     this.running = false;
+    this.stopAutoPlay();
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch { }
     }
   }
 
+  startCount100() {
+    this.stopAutoPlay();
+    this.learnMode = 'count100';
+    this.running = true;
+    this.selectCountNum(1);
+  }
+
+  selectCountNum(n) {
+    this.stopAutoPlay();
+    this.countNum = Math.max(1, Math.min(100, n));
+    sound.uiClick();
+    this.speak(String(this.countNum));
+    this.emitLearnState();
+  }
+
+  startTables() {
+    this.stopAutoPlay();
+    this.learnMode = 'tables';
+    this.running = true;
+    this.selectTable(2);
+  }
+
+  selectTable(t) {
+    this.stopAutoPlay();
+    this.tableNum = Math.max(2, Math.min(10, t));
+    this.tableRow = 1;
+    sound.uiClick();
+    this.speak(`Table of ${this.tableNum}`);
+    this.emitLearnState();
+  }
+
+  selectTableRow(r) {
+    this.stopAutoPlay();
+    this.tableRow = Math.max(1, Math.min(10, r));
+    sound.uiClick();
+    this.speak(`${this.tableNum} times ${this.tableRow} equals ${this.tableNum * this.tableRow}`);
+    this.emitLearnState();
+  }
+
+  toggleAutoPlay() {
+    if (this.autoPlaying) {
+      this.stopAutoPlay();
+      this.emitLearnState();
+      return;
+    }
+    this.autoPlaying = true;
+    if (this.learnMode === 'count100') {
+      this.runAutoCount(1);
+    } else if (this.learnMode === 'tables') {
+      this.runAutoTable(1);
+    }
+  }
+
+  runAutoCount(n) {
+    if (!this.running || !this.autoPlaying || this.learnMode !== 'count100') return;
+    if (n > 100) {
+      this.stopAutoPlay();
+      this.speak('One to one hundred complete!');
+      this.emitLearnState();
+      return;
+    }
+    this.countNum = n;
+    this.emitLearnState();
+    this.speak(String(n), 0, () => {
+      if (!this.running || !this.autoPlaying) return;
+      this.autoTimer = setTimeout(() => this.runAutoCount(n + 1), 220);
+    });
+  }
+
+  runAutoTable(r) {
+    if (!this.running || !this.autoPlaying || this.learnMode !== 'tables') return;
+    if (r > 10) {
+      this.stopAutoPlay();
+      this.speak(`Table of ${this.tableNum} complete!`);
+      this.emitLearnState();
+      return;
+    }
+    this.tableRow = r;
+    this.emitLearnState();
+    this.speak(`${this.tableNum} times ${r} equals ${this.tableNum * r}`, 0, () => {
+      if (!this.running || !this.autoPlaying) return;
+      this.autoTimer = setTimeout(() => this.runAutoTable(r + 1), 350);
+    });
+  }
+
+  emitLearnState() {
+    this.callbacks.onUpdate?.({
+      learnMode: this.learnMode,
+      countNum: this.countNum,
+      tableNum: this.tableNum,
+      tableRow: this.tableRow,
+      autoPlaying: this.autoPlaying,
+    });
+  }
+
   startMatch(grade = 'nursery') {
+    this.stopAutoPlay();
+    this.learnMode = null;
     this.grade = String(grade);
     this.score = 0;
     this.streak = 0;
