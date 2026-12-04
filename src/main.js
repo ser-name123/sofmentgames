@@ -2117,6 +2117,8 @@ function openMxMenu() {
     mxGame = new MxOffroadGame(mxContainer, {
       onNotice: (msg) => showFeedToast(msg),
       onHudUpdate: (s) => {
+        const promptEl = document.getElementById('mx-start-prompt');
+        if (promptEl) promptEl.classList.toggle('hidden', !s.waitingStart);
         document.getElementById('mx-stage').textContent = s.mode === 'free' ? 'FREE' : s.stage;
         document.getElementById('mx-speed').textContent = `${s.speed} KM/H`;
         document.getElementById('mx-pct').textContent = s.mode === 'free' ? `${s.distance}m` : `${s.pct}%`;

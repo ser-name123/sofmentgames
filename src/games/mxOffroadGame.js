@@ -74,6 +74,42 @@ function createDirtTexture() {
   return tex;
 }
 
+function createDirtBumpTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4500; i++) {
+    const v = 90 + Math.floor(Math.random() * 90);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  return tex;
+}
+
+function createStoneTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#5a5650';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1600; i++) {
+    const shade = 55 + Math.floor(Math.random() * 55);
+    g.fillStyle = `rgba(${shade},${shade - 3},${shade - 6},0.55)`;
+    g.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 4, 2 + Math.random() * 4);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createRampTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -134,6 +170,7 @@ export class MxOffroadGame {
     this.callbacks = callbacks;
 
     this.running = false;
+    this.waitingForInput = false;
     this.destroyed = false;
     this.mode = 'career';
     this.stage = 1;
@@ -186,50 +223,57 @@ export class MxOffroadGame {
 
   initSharedAssets() {
     this.dirtTex = createDirtTexture();
+    this.dirtBump = createDirtBumpTexture();
+    this.stoneTex = createStoneTexture();
     this.rampTex = createRampTexture();
 
     this.sharedMats = {
       terrain: new THREE.MeshStandardMaterial({
         map: this.dirtTex,
+        bumpMap: this.dirtBump,
+        bumpScale: 0.35,
         vertexColors: true,
-        roughness: 0.92,
-        metalness: 0.03,
+        roughness: 0.94,
+        metalness: 0.02,
       }),
       rampDeck: new THREE.MeshStandardMaterial({ map: this.rampTex, roughness: 0.72 }),
-      wood: new THREE.MeshStandardMaterial({ color: 0x6b3b18, roughness: 0.88 }),
-      rock: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, flatShading: true }),
-      rockDark: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.94, flatShading: true }),
+      wood: new THREE.MeshStandardMaterial({ color: 0x5c3416, roughness: 0.9 }),
+      rock: new THREE.MeshStandardMaterial({ map: this.stoneTex, color: 0x736d65, roughness: 0.95, flatShading: true }),
+      rockDark: new THREE.MeshStandardMaterial({ map: this.stoneTex, color: 0x524e48, roughness: 0.96, flatShading: true }),
       coin: new THREE.MeshStandardMaterial({
         color: 0xfacc15,
         emissive: 0xb45309,
         emissiveIntensity: 0.45,
-        metalness: 0.85,
-        roughness: 0.18,
+        metalness: 0.88,
+        roughness: 0.16,
       }),
       nitro: new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.75,
+        emissiveIntensity: 0.8,
         metalness: 0.65,
         roughness: 0.2,
       }),
-      trunk: new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.92 }),
-      leaf1: new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.88, flatShading: true }),
-      leaf2: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85, flatShading: true }),
-      dust: new THREE.MeshBasicMaterial({ color: 0x9a7b56, transparent: true, opacity: 0.55 }),
+      trunk: new THREE.MeshStandardMaterial({ color: 0x3e2514, roughness: 0.95 }),
+      leaf1: new THREE.MeshStandardMaterial({ color: 0x183a2c, roughness: 0.88, flatShading: true }),
+      leaf2: new THREE.MeshStandardMaterial({ color: 0x24523c, roughness: 0.86, flatShading: true }),
+      leaf3: new THREE.MeshStandardMaterial({ color: 0x2f5e36, roughness: 0.88, flatShading: true }),
+      bush: new THREE.MeshStandardMaterial({ color: 0x2a4d29, roughness: 0.92, flatShading: true }),
+      dust: new THREE.MeshBasicMaterial({ color: 0x8d6e4c, transparent: true, opacity: 0.55 }),
       crashDust: new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.8 }),
     };
 
     this.sharedGeos = {
-      trunk: new THREE.CylinderGeometry(0.22, 0.36, 2.8, 7),
-      cone1: new THREE.ConeGeometry(2.2, 2.7, 7),
-      cone2: new THREE.ConeGeometry(1.75, 2.4, 7),
-      cone3: new THREE.ConeGeometry(1.25, 2.1, 7),
-      cone4: new THREE.ConeGeometry(0.72, 1.6, 7),
-      post: new THREE.CylinderGeometry(0.09, 0.11, 1.2, 6),
+      trunk: new THREE.CylinderGeometry(0.2, 0.38, 3.0, 8),
+      cone1: new THREE.ConeGeometry(2.3, 2.8, 8),
+      cone2: new THREE.ConeGeometry(1.8, 2.5, 8),
+      cone3: new THREE.ConeGeometry(1.3, 2.1, 8),
+      cone4: new THREE.ConeGeometry(0.76, 1.6, 8),
+      bush: new THREE.DodecahedronGeometry(0.75, 1),
+      post: new THREE.CylinderGeometry(0.09, 0.11, 1.25, 7),
       rock: new THREE.DodecahedronGeometry(1, 1),
-      coin: new THREE.CylinderGeometry(0.42, 0.42, 0.12, 16),
-      nitro: new THREE.OctahedronGeometry(0.52, 0),
+      coin: new THREE.TorusGeometry(0.36, 0.09, 10, 20),
+      nitro: new THREE.OctahedronGeometry(0.5, 0),
       dust: new THREE.DodecahedronGeometry(0.2, 0),
       rampDeck: new THREE.BoxGeometry(3.8, 0.26, 5.6),
       rampLeg: new THREE.BoxGeometry(0.28, 1.55, 0.34),
@@ -436,60 +480,80 @@ export class MxOffroadGame {
     this.flameMesh.visible = false;
     this.bikeGroup.add(this.flameMesh);
 
-    // Articulated Motocross Rider
+    // Articulated Realistic Motocross Rider (rounded anatomical shapes)
     this.riderGroup = new THREE.Group();
-    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.6 });
-    const armorMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.68 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.82 });
     const bootMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5 });
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.56, 0.25), jerseyMat);
+    // Rounded Torso + Shoulders + Racing Spine Guard
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.34, 8, 14), jerseyMat);
+    torso.scale.set(1.18, 1.0, 0.72);
     torso.position.set(0, 1.38, 0.08);
-    torso.rotation.x = 0.44;
+    torso.rotation.x = 0.52;
     torso.castShadow = true;
     this.riderGroup.add(torso);
 
-    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.28), armorMat);
-    chest.position.set(0, 1.44, 0.03);
-    chest.rotation.x = 0.44;
-    this.riderGroup.add(chest);
+    const spinePad = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.26, 6, 12), armorMat);
+    spinePad.scale.set(1.05, 1.0, 0.45);
+    spinePad.position.set(0, 1.42, 0.17);
+    spinePad.rotation.x = 0.52;
+    this.riderGroup.add(spinePad);
+
+    const raceStripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.03), stripeMat);
+    raceStripe.position.set(0, 1.42, 0.22);
+    raceStripe.rotation.x = 0.52;
+    this.riderGroup.add(raceStripe);
 
     for (const sx of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.58, 8), jerseyMat);
-      arm.position.set(sx * 0.28, 1.4, -0.26);
-      arm.rotation.x = 1.05;
-      arm.rotation.z = -sx * 0.22;
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), armorMat);
+      shoulder.position.set(sx * 0.23, 1.54, -0.05);
+      this.riderGroup.add(shoulder);
+
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.44, 6, 10), jerseyMat);
+      arm.position.set(sx * 0.29, 1.38, -0.3);
+      arm.rotation.x = 1.12;
+      arm.rotation.z = -sx * 0.2;
       arm.castShadow = true;
       this.riderGroup.add(arm);
 
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.56, 8), pantsMat);
-      leg.position.set(sx * 0.2, 0.88, 0.08);
-      leg.rotation.x = -0.35;
-      this.riderGroup.add(leg);
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.28, 6, 10), pantsMat);
+      thigh.position.set(sx * 0.19, 1.04, 0.08);
+      thigh.rotation.x = -0.58;
+      this.riderGroup.add(thigh);
 
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.24, 0.22), bootMat);
-      boot.position.set(sx * 0.2, 0.56, 0.08);
-      this.riderGroup.add(boot);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 6, 10), bootMat);
+      shin.position.set(sx * 0.2, 0.72, 0.12);
+      shin.rotation.x = 0.18;
+      this.riderGroup.add(shin);
     }
 
+    // Full-Face MX Helmet with Chin Bar, Peak & Tinted Goggles
     const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.35, roughness: 0.25 })
+      new THREE.SphereGeometry(0.21, 18, 18),
+      new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.4, roughness: 0.22 })
     );
-    helmet.position.set(0, 1.78, -0.14);
+    helmet.scale.set(0.95, 1.02, 1.08);
+    helmet.position.set(0, 1.76, -0.17);
     helmet.castShadow = true;
     this.riderGroup.add(helmet);
 
-    const peak = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.2), armorMat);
-    peak.position.set(0, 1.9, -0.32);
-    peak.rotation.x = 0.2;
+    const chinBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.16), armorMat);
+    chinBar.position.set(0, 1.67, -0.32);
+    this.riderGroup.add(chinBar);
+
+    const peak = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.035, 0.22), armorMat);
+    peak.position.set(0, 1.9, -0.34);
+    peak.rotation.x = 0.18;
     this.riderGroup.add(peak);
 
     const goggles = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.1, 0.12),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.1 })
+      new THREE.BoxGeometry(0.3, 0.085, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.92, roughness: 0.08 })
     );
-    goggles.position.set(0, 1.77, -0.3);
+    goggles.position.set(0, 1.77, -0.33);
     this.riderGroup.add(goggles);
 
     this.bikeGroup.add(this.riderGroup);
@@ -538,6 +602,8 @@ export class MxOffroadGame {
     this.mode = mode;
     this.stage = stage;
     this.running = true;
+    this.waitingForInput = true;
+    this.keys = { up: false, down: false, left: false, right: false, boost: false };
 
     this.distance = 0;
     this.targetDistance = mode === 'free' ? 999999 : 800 + (stage - 1) * 280;
@@ -546,17 +612,17 @@ export class MxOffroadGame {
     this.flips = 0;
     this.lives = 3;
     this.nitro = 100;
-    this.invulnTimer = 1.0;
+    this.invulnTimer = 0;
     this.launchedRamp = null;
 
     this.bikeZ = 0;
     this.bikeX = this.getTrailCenterX(0);
     this.bikeY = this.getGroundY(this.bikeX, 0);
-    this.speed = 18;
+    this.speed = 0;
     this.vx = 0;
     this.vy = 0;
     this.yaw = 0;
-    this.pitch = 0;
+    this.pitch = -0.06;
     this.roll = 0;
     this.airPitchAccum = 0;
     this.grounded = true;
@@ -570,6 +636,8 @@ export class MxOffroadGame {
     this.clearWorld();
     this.nextSpawnZ = 18;
     this.buildTrailAhead(-240);
+    this.bikeGroup.position.set(this.bikeX, this.bikeY, this.bikeZ);
+    this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
     this.emitHud();
   }
 
@@ -583,7 +651,7 @@ export class MxOffroadGame {
     const tiers = [
       { y: 3.1, geo: this.sharedGeos.cone1, mat: this.sharedMats.leaf1 },
       { y: 4.5, geo: this.sharedGeos.cone2, mat: this.sharedMats.leaf2 },
-      { y: 5.8, geo: this.sharedGeos.cone3, mat: this.sharedMats.leaf1 },
+      { y: 5.8, geo: this.sharedGeos.cone3, mat: this.sharedMats.leaf3 },
       { y: 6.9, geo: this.sharedGeos.cone4, mat: this.sharedMats.leaf2 },
     ];
     for (const t of tiers) {
@@ -652,13 +720,23 @@ export class MxOffroadGame {
       // Trailside layered pine trees + wooden posts
       const cx = this.getTrailCenterX(midZ);
       for (const side of [-1, 1]) {
-        if (Math.random() < 0.8) {
+        if (Math.random() < 0.85) {
           const tx = cx + side * (TRAIL_HALF_W + 4.2 + Math.random() * 14);
           const ty = this.getGroundY(tx, midZ);
           const tree = this.makePineTree(0.85 + Math.random() * 0.65);
           tree.position.set(tx, ty - 0.3, midZ + (Math.random() - 0.5) * 6);
           this.scene.add(tree);
           this.scenery.push(tree);
+        }
+        if (Math.random() < 0.55) {
+          const bx = cx + side * (TRAIL_HALF_W + 1.2 + Math.random() * 5);
+          const by = this.getGroundY(bx, midZ);
+          const bush = new THREE.Mesh(this.sharedGeos.bush, this.sharedMats.bush);
+          const sc = 0.7 + Math.random() * 0.7;
+          bush.scale.set(sc * 1.3, sc * 0.8, sc);
+          bush.position.set(bx, by + 0.2, midZ + (Math.random() - 0.5) * 5);
+          this.scene.add(bush);
+          this.scenery.push(bush);
         }
         if (Math.random() < 0.28) {
           const px = cx + side * (TRAIL_HALF_W + 0.5);
@@ -800,7 +878,15 @@ export class MxOffroadGame {
   }
 
   setInput(key, val) {
-    if (key in this.keys) this.keys[key] = !!val;
+    if (key in this.keys) {
+      this.keys[key] = !!val;
+      if (val && this.running && this.waitingForInput) {
+        this.waitingForInput = false;
+        this.speed = 14;
+        this.invulnTimer = 0.8;
+        this.emitHud();
+      }
+    }
   }
 
   spawnDust(x, y, z, isCrash = false) {
@@ -813,6 +899,7 @@ export class MxOffroadGame {
 
   emitHud() {
     this.callbacks.onHudUpdate?.({
+      waitingStart: this.waitingForInput,
       speed: Math.round(this.speed * 3.4),
       distance: Math.round(this.distance),
       targetDistance: this.targetDistance,
@@ -857,6 +944,11 @@ export class MxOffroadGame {
 
   update(dt) {
     if (!this.running) return;
+    if (this.waitingForInput) {
+      this.bikeGroup.position.set(this.bikeX, this.bikeY, this.bikeZ);
+      this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
+      return;
+    }
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
     const wantBoost = this.keys.boost && this.nitro > 4;
