@@ -2202,6 +2202,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 's' || e.key === 'ArrowDown') mxGame.setInput('down', true);
   if (k === 'a' || e.key === 'ArrowLeft') mxGame.setInput('left', true);
   if (k === 'd' || e.key === 'ArrowRight') mxGame.setInput('right', true);
+  if (k === 'f' || k === 'q' || k === 'e') mxGame.setInput('flip', true);
   if (e.code === 'Space' || e.key === 'Shift') { e.preventDefault(); mxGame.setInput('boost', true); }
 });
 window.addEventListener('keyup', (e) => {
@@ -2211,6 +2212,7 @@ window.addEventListener('keyup', (e) => {
   if (k === 's' || e.key === 'ArrowDown') mxGame.setInput('down', false);
   if (k === 'a' || e.key === 'ArrowLeft') mxGame.setInput('left', false);
   if (k === 'd' || e.key === 'ArrowRight') mxGame.setInput('right', false);
+  if (k === 'f' || k === 'q' || k === 'e') mxGame.setInput('flip', false);
   if (e.code === 'Space' || e.key === 'Shift') mxGame.setInput('boost', false);
 });
 

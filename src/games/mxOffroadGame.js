@@ -204,7 +204,7 @@ export class MxOffroadGame {
     this.cameraShake = 0;
     this.riderCrash = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0 };
 
-    this.keys = { up: false, down: false, left: false, right: false, boost: false };
+    this.keys = { up: false, down: false, left: false, right: false, boost: false, flip: false };
 
     this.segments = [];
     this.ramps = [];
@@ -652,7 +652,7 @@ export class MxOffroadGame {
     this.stage = stage;
     this.running = true;
     this.waitingForInput = true;
-    this.keys = { up: false, down: false, left: false, right: false, boost: false };
+    this.keys = { up: false, down: false, left: false, right: false, boost: false, flip: false };
 
     this.distance = 0;
     this.targetDistance = mode === 'free' ? 999999 : 800 + (stage - 1) * 280;
@@ -1191,15 +1191,13 @@ export class MxOffroadGame {
     this.flameMesh.visible = wantBoost;
     if (wantBoost) this.flameMesh.scale.y = 0.8 + Math.random() * 0.55;
 
-    const maxSpd = wantBoost ? 48 : 34 + Math.min(8, this.stage * 1.2);
-    if (this.grounded) {
-      if (this.keys.up || wantBoost) {
-        this.speed = Math.min(maxSpd, this.speed + (wantBoost ? 28 : 16) * dt);
-      } else if (this.keys.down) {
-        this.speed = Math.max(8, this.speed - 24 * dt);
-      } else {
-        this.speed = Math.min(27, this.speed + 4.5 * dt);
-      }
+    const maxSpd = wantBoost ? 54 : 39 + Math.min(10, this.stage * 1.4);
+    if (this.keys.up || wantBoost) {
+      this.speed = Math.min(maxSpd, this.speed + (wantBoost ? 34 : 22) * dt);
+    } else if (this.keys.down) {
+      this.speed = Math.max(8, this.speed - 28 * dt);
+    } else {
+      this.speed = Math.max(20, this.speed - 3 * dt);
     }
 
     const steer = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
@@ -1239,19 +1237,19 @@ export class MxOffroadGame {
     }
 
     if (!onRamp) {
-      if (this.bikeY > groundY + 0.08 || this.vy > 0.5) {
+      if (this.bikeY > groundY + 0.32 || this.vy > 0.5) {
         this.grounded = false;
         this.vy -= 25 * dt;
         this.bikeY += this.vy * dt;
 
-        if (this.keys.up) {
-          const dp = 5.4 * dt;
+        if (this.keys.flip) {
+          const dp = 6.8 * dt;
           this.pitch += dp;
           this.airPitchAccum += dp;
-        } else if (this.keys.down) {
-          const dp = -5.4 * dt;
-          this.pitch += dp;
-          this.airPitchAccum += dp;
+        } else {
+          // Auto-level smoothly so holding Up Arrow never flips/crashes
+          const norm = Math.atan2(Math.sin(this.pitch), Math.cos(this.pitch));
+          this.pitch = norm + (-0.08 - norm) * Math.min(1, dt * 4.5);
         }
       }
 
