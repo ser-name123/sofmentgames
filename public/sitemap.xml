@@ -3,12 +3,28 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://games.sofment.in/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://games.sofment.in/logo-3d.jpg</image:loc>
       <image:title>Sofment Games Arcade Hub Logo</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/mx-offroad-master.jpg</image:loc>
+      <image:title>MX OffRoad Master 3D Dirtbike Racing</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/rail-express-3d.jpg</image:loc>
+      <image:title>Rail Express 3D Train Game</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/cubes.jpg</image:loc>
+      <image:title>Cubes by Sofment 2048 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/neon-drift.jpg</image:loc>
+      <image:title>Neon Drift 3D Racing</image:title>
     </image:image>
     <image:image>
       <image:loc>https://games.sofment.in/covers/ludo-royal.jpg</image:loc>
@@ -29,6 +45,26 @@
     <image:image>
       <image:loc>https://games.sofment.in/covers/saap-sidhi.jpg</image:loc>
       <image:title>Saap Sidhi Royal Snakes and Ladders</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/galaxy-striker.jpg</image:loc>
+      <image:title>Galaxy Striker 3D Space Shooter</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/snake-clash.jpg</image:loc>
+      <image:title>Snake Clash.io</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/stack-master.jpg</image:loc>
+      <image:title>Stack Master 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/cyber-pong.jpg</image:loc>
+      <image:title>Cyber Ping 3D</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://games.sofment.in/covers/block-puzzle.jpg</image:loc>
+      <image:title>Block Puzzle Pro</image:title>
     </image:image>
   </url>
 </urlset>
