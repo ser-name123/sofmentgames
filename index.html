@@ -927,6 +927,69 @@
     </div>
   </div>
 
+  <!-- Rail Express 3D -->
+  <div id="rail-container" class="hidden"></div>
+
+  <div id="rail-menu" class="overlay">
+    <div class="menu-card neon-card">
+      <button id="rail-back-portal" class="back-link-btn">← Back to Sofment Games</button>
+      <h1 class="game-title">Rail Express <span>3D</span></h1>
+      <p class="subtitle">Drive high-speed locomotives, switch tracks, dodge oncoming trains &amp; hit Turbo!</p>
+      <button id="rail-career-btn" class="btn-primary neon-btn" style="margin-bottom:10px">🚉 STATION EXPRESS (STAGES)</button>
+      <button id="rail-endless-btn" class="btn-secondary" style="margin-bottom:12px">🔥 ENDLESS RAIL RUN</button>
+      <div class="best-score-banner">
+        <span>Best Score: <strong id="rail-best-score">0</strong></span>
+      </div>
+      <div class="controls-hint">
+        <div><strong>Desktop:</strong> <strong>A/D</strong> or <strong>←/→</strong> Switch Track • <strong>W/S</strong> or <strong>↑/↓</strong> Speed • <strong>Space</strong> Turbo</div>
+        <div><strong>Mobile:</strong> Tap <strong>◀ / ▶</strong> to switch tracks &amp; <strong>🔥</strong> for Turbo</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="rail-hud" class="hud hidden">
+    <div class="hud-top-left" style="flex-wrap:wrap">
+      <button id="rail-exit-btn" class="back-link-btn" style="margin:0;padding:8px 12px;background:rgba(15,23,42,0.85);border-radius:12px">← Back</button>
+      <div class="stat-pill"><span class="stat-label">STAGE</span><span id="rail-stage" class="stat-value">1</span></div>
+      <div class="stat-pill"><span class="stat-label">SPEED</span><span id="rail-speed" class="stat-value" style="color:#38bdf8">0 KM/H</span></div>
+      <div class="stat-pill"><span class="stat-label">STATION</span><span id="rail-pct" class="stat-value" style="color:#4ade80">0%</span></div>
+      <div class="stat-pill"><span class="stat-label">SCORE</span><span id="rail-score" class="stat-value" style="color:#fbbf24">0</span></div>
+      <div class="stat-pill"><span class="stat-label">LIVES</span><span id="rail-lives" class="stat-value">❤️❤️❤️</span></div>
+    </div>
+    <div id="rail-start-prompt" class="click-start-prompt" style="pointer-events:none">
+      <div class="click-start-pill">🚂 Press <strong>W / ↑</strong> (or Tap <strong>▲</strong>) to Depart Station!</div>
+    </div>
+    <div class="boost-container">
+      <div class="boost-label">⚡ TURBO <span id="rail-turbo-pct">100%</span></div>
+      <div class="boost-track"><div id="rail-turbo-fill" class="boost-fill"></div></div>
+    </div>
+    <div class="touch-controls-bar" style="position:fixed;bottom:18px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none">
+      <div style="display:flex;gap:10px;pointer-events:auto">
+        <button id="rail-left-btn" class="icon-btn" style="width:58px;height:58px;font-size:22px">◀</button>
+        <button id="rail-right-btn" class="icon-btn" style="width:58px;height:58px;font-size:22px">▶</button>
+      </div>
+      <div style="display:flex;gap:10px;pointer-events:auto">
+        <button id="rail-gas-btn" class="icon-btn" style="width:62px;height:58px;font-size:18px;background:rgba(34,197,94,0.35)">▲</button>
+        <button id="rail-boost-btn" class="icon-btn" style="width:62px;height:58px;font-size:20px;background:rgba(249,115,22,0.45)">🔥</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rail-gameover" class="overlay">
+    <div class="menu-card gameover-card">
+      <h2 id="rail-go-title" class="gameover-title">DERAILED!</h2>
+      <p id="rail-go-reason" class="subtitle">Train run finished!</p>
+      <div class="stats-summary">
+        <div class="summary-item"><span>Score</span><strong id="rail-go-score">0</strong></div>
+        <div class="summary-item"><span>Distance</span><strong id="rail-go-dist">0m</strong></div>
+        <div class="summary-item"><span>Tokens</span><strong id="rail-go-coins">0</strong></div>
+      </div>
+      <button id="rail-next-btn" class="btn-primary">NEXT STATION ▶</button>
+      <button id="rail-retry-btn" class="btn-secondary">RETRY</button>
+      <button id="rail-go-portal" class="btn-secondary">All Games Portal</button>
+    </div>
+  </div>
+
   <!-- MX OffRoad Master 3D -->
   <div id="mx-container" class="hidden"></div>
 

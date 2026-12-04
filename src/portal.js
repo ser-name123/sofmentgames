@@ -181,6 +181,15 @@ export const PORTAL_GAMES = [
     accent: '#f97316',
     cover: '/covers/mx-offroad-master.jpg',
   },
+  {
+    id: 'rail-express-3d',
+    title: 'Rail Express 3D',
+    category: 'Racing',
+    tags: ['3D Train', 'Track Switch'],
+    playable: true,
+    accent: '#ef4444',
+    cover: '/covers/rail-express-3d.jpg',
+  },
 ];
 
 export const PORTAL_CATEGORIES = [

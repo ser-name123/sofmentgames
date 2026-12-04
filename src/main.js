@@ -19,6 +19,7 @@ import { StrikeZoneFpsGame } from './games/strikeZoneFpsGame.js';
 import { WordsWondersGame } from './games/wordsWondersGame.js';
 import { MatchingMomentsGame } from './games/matchingMomentsGame.js';
 import { MxOffroadGame } from './games/mxOffroadGame.js';
+import { RailExpressGame } from './games/railExpressGame.js';
 import { sound } from './audio.js';
 import { initPortal } from './portal.js';
 
@@ -72,6 +73,7 @@ let fpsGame = null;
 let wowGame = null;
 let mmGame = null;
 let mxGame = null;
+let railGame = null;
 const ndKeys = { left: false, right: false };
 const gsKeys = { left: false, right: false, up: false, down: false };
 
@@ -2216,6 +2218,115 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space' || e.key === 'Shift') mxGame.setInput('boost', false);
 });
 
+// ==================== RAIL EXPRESS 3D ====================
+const railContainer = document.getElementById('rail-container');
+const railMenu = document.getElementById('rail-menu');
+const railHud = document.getElementById('rail-hud');
+const railGameover = document.getElementById('rail-gameover');
+let railMode = 'career';
+let railStage = 1;
+
+function openRailMenu() {
+  portalScreen.classList.add('hidden');
+  railContainer.classList.remove('hidden');
+  railHud.classList.add('hidden');
+  railGameover.classList.remove('active');
+  document.getElementById('rail-best-score').textContent = localStorage.getItem('rail_best_score') || '0';
+  if (!railGame) {
+    railGame = new RailExpressGame(railContainer, {
+      onNotice: (msg) => showFeedToast(msg),
+      onHudUpdate: (s) => {
+        const promptEl = document.getElementById('rail-start-prompt');
+        if (promptEl) promptEl.classList.toggle('hidden', !s.waitingStart);
+        document.getElementById('rail-stage').textContent = s.mode === 'endless' ? 'ENDLESS' : s.stage;
+        document.getElementById('rail-speed').textContent = `${s.speed} KM/H`;
+        document.getElementById('rail-pct').textContent = s.mode === 'endless' ? `${s.distance}m` : `${s.pct}%`;
+        document.getElementById('rail-score').textContent = s.score;
+        document.getElementById('rail-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
+        document.getElementById('rail-turbo-pct').textContent = `${s.turbo}%`;
+        document.getElementById('rail-turbo-fill').style.width = `${s.turbo}%`;
+      },
+      onGameOver: (s) => {
+        railHud.classList.add('hidden');
+        railGameover.classList.add('active');
+        document.getElementById('rail-go-title').textContent = s.won ? `STATION ${s.stage} REACHED! 🚉` : 'DERAILED! 💥';
+        document.getElementById('rail-go-title').style.color = s.won ? '#22c55e' : '#ef4444';
+        document.getElementById('rail-go-reason').textContent = s.reason;
+        document.getElementById('rail-go-score').textContent = s.score;
+        document.getElementById('rail-go-dist').textContent = `${s.distance}m`;
+        document.getElementById('rail-go-coins').textContent = s.coins;
+        document.getElementById('rail-next-btn').style.display = s.won ? 'block' : 'none';
+        if (s.won) railStage = s.stage + 1;
+        const prev = Number(localStorage.getItem('rail_best_score') || 0);
+        if (s.score > prev) localStorage.setItem('rail_best_score', String(s.score));
+      },
+    });
+  }
+  railMenu.classList.add('active');
+  saveNavSession('rail-express-3d', 'menu');
+}
+
+function startRailMatch(mode = 'career', stage = 1) {
+  sound.init();
+  railMode = mode;
+  railStage = stage;
+  railMenu.classList.remove('active');
+  railGameover.classList.remove('active');
+  railHud.classList.remove('hidden');
+  railGame.startMatch(mode, stage);
+  saveNavSession('rail-express-3d', 'play', { mode, stage });
+}
+
+function exitRailToPortal() {
+  if (railGame) { railGame.destroy(); railGame = null; }
+  railContainer.classList.add('hidden');
+  railMenu.classList.remove('active');
+  railHud.classList.add('hidden');
+  railGameover.classList.remove('active');
+  portalScreen.classList.remove('hidden');
+  clearNavSession();
+}
+
+document.getElementById('rail-career-btn').addEventListener('click', () => startRailMatch('career', 1));
+document.getElementById('rail-endless-btn').addEventListener('click', () => startRailMatch('endless', 1));
+document.getElementById('rail-next-btn').addEventListener('click', () => startRailMatch('career', railStage));
+document.getElementById('rail-retry-btn').addEventListener('click', () => startRailMatch(railMode, railStage));
+document.getElementById('rail-back-portal').addEventListener('click', exitRailToPortal);
+document.getElementById('rail-exit-btn').addEventListener('click', () => backOneStep());
+document.getElementById('rail-go-portal').addEventListener('click', exitRailToPortal);
+
+document.getElementById('rail-left-btn').addEventListener('click', () => railGame && railGame.switchLane(-1));
+document.getElementById('rail-right-btn').addEventListener('click', () => railGame && railGame.switchLane(1));
+const bindRailHold = (id, key) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const set = (v) => { if (railGame) railGame.setInput(key, v); };
+  el.addEventListener('mousedown', () => set(true));
+  el.addEventListener('mouseup', () => set(false));
+  el.addEventListener('mouseleave', () => set(false));
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); set(true); });
+  el.addEventListener('touchend', () => set(false));
+};
+bindRailHold('rail-gas-btn', 'up');
+bindRailHold('rail-boost-btn', 'boost');
+
+window.addEventListener('keydown', (e) => {
+  if (!railGame || !railGame.running) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') railGame.setInput('up', true);
+  if (k === 's' || e.key === 'ArrowDown') railGame.setInput('down', true);
+  if ((k === 'a' || e.key === 'ArrowLeft') && !e.repeat) railGame.switchLane(-1);
+  if ((k === 'd' || e.key === 'ArrowRight') && !e.repeat) railGame.switchLane(1);
+  if (e.code === 'Space' || e.key === 'Shift') { e.preventDefault(); railGame.setInput('boost', true); }
+});
+window.addEventListener('keyup', (e) => {
+  if (!railGame) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') railGame.setInput('up', false);
+  if (k === 's' || e.key === 'ArrowDown') railGame.setInput('down', false);
+  if (e.code === 'Space' || e.key === 'Shift') railGame.setInput('boost', false);
+});
+
 const SESSION_KEY = 'sofment_active_session';
 let isRestoringSession = false;
 let isSteppingBack = false;
@@ -2314,6 +2425,7 @@ const GAME_SESSION_MAP = {
   'words-wonders': { hasMenu: true, openMenu: openWowMenu, exit: exitWowToPortal, startPlay: (o) => startWowMatch(o?.levelIdx || 0, o) },
   'matching-moments': { hasMenu: true, openMenu: openMmMenu, exit: exitMmToPortal, startPlay: (o) => startMmMatch(o?.stage || 1, !!o?.keepScore) },
   'mx-offroad-master': { hasMenu: true, openMenu: openMxMenu, exit: exitMxToPortal, startPlay: (o) => startMxMatch(o?.mode || 'career', o?.stage || 1) },
+  'rail-express-3d': { hasMenu: true, openMenu: openRailMenu, exit: exitRailToPortal, startPlay: (o) => startRailMatch(o?.mode || 'career', o?.stage || 1) },
 };
 
 initPortal((gameId) => {
