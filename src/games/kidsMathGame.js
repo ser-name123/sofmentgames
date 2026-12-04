@@ -108,11 +108,16 @@ export class KidsMathGame {
     else run(0);
   }
 
+  getTableSpeech(t, r) {
+    const mult = ['', 'ones are', 'twos are', 'threes are', 'fours are', 'fives are', 'sixes are', 'sevens are', 'eights are', 'nines are', 'tens are'];
+    return `${t} ${mult[r] || `times ${r} equals`} ${t * r}`;
+  }
+
   repeatQuestion() {
     if (this.learnMode === 'count100') {
       this.speak(String(this.countNum));
     } else if (this.learnMode === 'tables') {
-      this.speak(`${this.tableNum} times ${this.tableRow} equals ${this.tableNum * this.tableRow}`);
+      this.speak(this.getTableSpeech(this.tableNum, this.tableRow));
     } else if (this.currentQ?.spoken) {
       this.speak(this.currentQ.spoken);
     }
@@ -169,7 +174,7 @@ export class KidsMathGame {
     this.stopAutoPlay();
     this.tableRow = Math.max(1, Math.min(10, r));
     sound.uiClick();
-    this.speak(`${this.tableNum} times ${this.tableRow} equals ${this.tableNum * this.tableRow}`);
+    this.speak(this.getTableSpeech(this.tableNum, this.tableRow));
     this.emitLearnState();
   }
 
@@ -213,7 +218,7 @@ export class KidsMathGame {
     }
     this.tableRow = r;
     this.emitLearnState();
-    this.speak(`${this.tableNum} times ${r} equals ${this.tableNum * r}`, 0, () => {
+    this.speak(this.getTableSpeech(this.tableNum, r), 0, () => {
       if (!this.running || !this.autoPlaying) return;
       this.autoTimer = setTimeout(() => this.runAutoTable(r + 1), 350);
     });
