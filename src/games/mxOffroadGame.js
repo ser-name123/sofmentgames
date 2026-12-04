@@ -196,6 +196,10 @@ export class MxOffroadGame {
     this.roll = 0;
     this.airPitchAccum = 0;
     this.grounded = true;
+    this.launchedRamp = null;
+    this.riderGroup.position.set(0, 0, 0);
+    this.riderGroup.rotation.set(0, 0, 0);
+    this.bikeGroup.visible = true;
     this.wheelSpin = 0;
     this.launchedRamp = null;
 
@@ -613,7 +617,11 @@ export class MxOffroadGame {
     this.lives = 3;
     this.nitro = 100;
     this.invulnTimer = 0;
-    this.launchedRamp = null;
+    this.crashTimer = 0;
+    this.crashReason = '';
+    this.crashRollDir = 1;
+    this.cameraShake = 0;
+    this.riderCrash = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0 };
 
     this.bikeZ = 0;
     this.bikeX = this.getTrailCenterX(0);
@@ -626,6 +634,10 @@ export class MxOffroadGame {
     this.roll = 0;
     this.airPitchAccum = 0;
     this.grounded = true;
+    this.launchedRamp = null;
+    this.riderGroup.position.set(0, 0, 0);
+    this.riderGroup.rotation.set(0, 0, 0);
+    this.bikeGroup.visible = true;
 
     const biome = BIOMES[(stage - 1) % BIOMES.length];
     this.scene.fog = new THREE.FogExp2(biome.fog, 0.0062);
@@ -915,30 +927,33 @@ export class MxOffroadGame {
   }
 
   triggerCrash(reason = 'Crashed into an obstacle!') {
-    if (this.invulnTimer > 0) return;
+    if (this.invulnTimer > 0 || this.crashTimer > 0) return;
     sound.hit();
     this.lives -= 1;
-    this.speed = 12;
-    this.vy = 4;
-    this.pitch = 0;
+    this.crashTimer = 1.25;
+    this.crashReason = reason;
+    this.crashRollDir = Math.random() < 0.5 ? 1 : -1;
+    this.cameraShake = 0.5;
+    this.speed = Math.max(8, this.speed * 0.65);
+    this.vy = 2.5;
     this.airPitchAccum = 0;
-    this.invulnTimer = 2.0;
+    this.flameMesh.visible = false;
 
-    for (let i = 0; i < 10; i++) this.spawnDust(this.bikeX, this.bikeY, this.bikeZ, true);
+    this.riderCrash = {
+      x: 0,
+      y: 0.2,
+      z: 0,
+      vx: this.crashRollDir * 3.2,
+      vy: 6.8,
+      vz: -this.speed * 0.35,
+      rx: 0,
+      rz: 0,
+    };
 
-    if (this.lives <= 0) {
-      this.running = false;
-      this.callbacks.onGameOver?.({
-        won: false,
-        reason,
-        score: Math.round(this.score),
-        distance: Math.round(this.distance),
-        flips: this.flips,
-        coins: this.coins,
-        stage: this.stage,
-      });
-    } else {
-      this.callbacks.onNotice?.(`💥 Crash! ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left!`);
+    for (let i = 0; i < 12; i++) this.spawnDust(this.bikeX, this.bikeY, this.bikeZ, false);
+
+    if (this.lives > 0) {
+      this.callbacks.onNotice?.(`💥 Wipeout! ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left!`);
     }
   }
 
@@ -949,6 +964,90 @@ export class MxOffroadGame {
       this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
       return;
     }
+
+    if (this.crashTimer > 0) {
+      this.crashTimer = Math.max(0, this.crashTimer - dt);
+      this.cameraShake = Math.max(0, this.cameraShake - dt * 0.8);
+
+      // Bike skids and falls onto its side on the dirt
+      this.bikeZ -= this.speed * dt;
+      this.speed = Math.max(0, this.speed - 20 * dt);
+      const gy = this.getGroundY(this.bikeX, this.bikeZ);
+      if (this.bikeY > gy) {
+        this.vy -= 25 * dt;
+        this.bikeY = Math.max(gy, this.bikeY + this.vy * dt);
+      } else {
+        this.bikeY = gy;
+        this.vy = 0;
+      }
+
+      const targetRoll = this.crashRollDir * 1.42;
+      this.roll += (targetRoll - this.roll) * Math.min(1, dt * 8);
+      this.pitch += (0.05 - this.pitch) * Math.min(1, dt * 6);
+      this.yaw += (this.crashRollDir * 0.55 - this.yaw) * Math.min(1, dt * 5);
+
+      this.bikeGroup.visible = true;
+      this.bikeGroup.position.set(this.bikeX, this.bikeY + 0.15, this.bikeZ);
+      this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
+
+      // Rider tumbles onto the ground beside the bike
+      this.riderCrash.vy -= 22 * dt;
+      this.riderCrash.x += this.riderCrash.vx * dt;
+      this.riderCrash.y += this.riderCrash.vy * dt;
+      this.riderCrash.z += this.riderCrash.vz * dt;
+      this.riderCrash.vx *= 1 - Math.min(1, dt * 2.5);
+      this.riderCrash.vz *= 1 - Math.min(1, dt * 2.5);
+      if (this.riderCrash.y < -0.55) {
+        this.riderCrash.y = -0.55;
+        this.riderCrash.vy = 0;
+      } else {
+        this.riderCrash.rx -= 6.5 * dt;
+        this.riderCrash.rz += this.crashRollDir * 4.5 * dt;
+      }
+      this.riderGroup.position.set(this.riderCrash.x, this.riderCrash.y, this.riderCrash.z);
+      this.riderGroup.rotation.set(this.riderCrash.rx, 0, this.riderCrash.rz);
+
+      if (this.speed > 2 && Math.random() < 0.6) {
+        this.spawnDust(this.bikeX, this.bikeY, this.bikeZ, false);
+      }
+
+      this.particles = this.particles.filter((pt) => {
+        pt.life -= dt;
+        if (pt.life <= 0) { this.scene.remove(pt.mesh); return false; }
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.scale.multiplyScalar(1 + dt * 1.2);
+        return true;
+      });
+
+      if (this.crashTimer <= 0) {
+        this.riderGroup.position.set(0, 0, 0);
+        this.riderGroup.rotation.set(0, 0, 0);
+        if (this.lives <= 0) {
+          this.running = false;
+          this.callbacks.onGameOver?.({
+            won: false,
+            reason: this.crashReason,
+            score: Math.round(this.score),
+            distance: Math.round(this.distance),
+            flips: this.flips,
+            coins: this.coins,
+            stage: this.stage,
+          });
+          return;
+        }
+        this.bikeX = this.getTrailCenterX(this.bikeZ);
+        this.bikeY = this.getGroundY(this.bikeX, this.bikeZ);
+        this.speed = 14;
+        this.vy = 0;
+        this.pitch = -0.08;
+        this.roll = 0;
+        this.yaw = 0;
+        this.invulnTimer = 1.6;
+      }
+      this.emitHud();
+      return;
+    }
+
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
     const wantBoost = this.keys.boost && this.nitro > 4;
@@ -1054,7 +1153,7 @@ export class MxOffroadGame {
 
     this.bikeGroup.position.set(this.bikeX, this.bikeY, this.bikeZ);
     this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
-    this.bikeGroup.visible = this.invulnTimer <= 0 || Math.floor(this.invulnTimer * 14) % 2 === 0;
+    this.bikeGroup.visible = true;
 
     this.wheelSpin -= this.speed * dt * 2.3;
     this.frontWheel.rotation.x = this.wheelSpin;
@@ -1131,7 +1230,9 @@ export class MxOffroadGame {
     const camY = this.bikeY + 3.45;
     const camZ = this.bikeZ + 6.8;
 
-    this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 11));
+    const shakeX = this.cameraShake > 0 ? (Math.random() - 0.5) * this.cameraShake : 0;
+    const shakeY = this.cameraShake > 0 ? (Math.random() - 0.5) * this.cameraShake : 0;
+    this.camera.position.lerp(new THREE.Vector3(camX + shakeX, camY + shakeY, camZ), Math.min(1, dt * 11));
     this.camera.lookAt(this.bikeX, this.bikeY + 1.15, this.bikeZ - 14);
 
     this.skyDome.position.copy(this.camera.position);
