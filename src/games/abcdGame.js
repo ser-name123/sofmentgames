@@ -104,6 +104,8 @@ export class AbcdGame {
     this.qCounter = 0;
     this.running = false;
     this.locked = false;
+    this.autoPlaying = false;
+    this.autoPlayTimer = null;
     this.currentQ = null;
     this.lastQText = '';
     this.femaleVoice = null;
@@ -143,8 +145,11 @@ export class AbcdGame {
     return this.femaleVoice;
   }
 
-  speak(text, delayMs = 0) {
-    if (!('speechSynthesis' in window) || !text) return;
+  speak(text, delayMs = 0, onEnd = null) {
+    if (!('speechSynthesis' in window) || !text) {
+      if (onEnd) setTimeout(onEnd, 1400);
+      return;
+    }
     const run = (retries = 0) => {
       try {
         const voice = this.pickFemaleEnglishVoice();
@@ -159,14 +164,24 @@ export class AbcdGame {
         u.rate = 0.86;
         u.pitch = 1.05;
         u.volume = 1.0;
+        if (onEnd) {
+          let done = false;
+          const finish = () => { if (!done) { done = true; onEnd(); } };
+          u.onend = finish;
+          u.onerror = finish;
+          setTimeout(finish, 3200);
+        }
         window.speechSynthesis.speak(u);
-      } catch { /* ignore */ }
+      } catch {
+        if (onEnd) setTimeout(onEnd, 1400);
+      }
     };
     if (delayMs > 0) setTimeout(() => run(0), delayMs);
     else run(0);
   }
 
   startMatch(mode = 'quiz', grade = 'nursery') {
+    this.stopAutoPlay();
     this.mode = mode;
     this.grade = String(grade);
     this.learnIdx = 0;
@@ -185,20 +200,76 @@ export class AbcdGame {
 
   destroy() {
     this.running = false;
+    this.stopAutoPlay();
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch { }
     }
   }
 
+  stopAutoPlay() {
+    this.autoPlaying = false;
+    if (this.autoPlayTimer) {
+      clearTimeout(this.autoPlayTimer);
+      this.autoPlayTimer = null;
+    }
+  }
+
+  toggleAutoPlay() {
+    if (this.autoPlaying) {
+      this.stopAutoPlay();
+      if (this.mode === 'learn') {
+        this.selectLearnLetter(this.learnIdx);
+      } else {
+        this.emitQuizState();
+      }
+      return;
+    }
+    this.mode = 'learn';
+    this.autoPlaying = true;
+    this.runAutoPlayStep(0);
+  }
+
+  runAutoPlayStep(idx) {
+    if (!this.running || !this.autoPlaying) return;
+    if (idx >= ABCD_DATA.length) {
+      this.stopAutoPlay();
+      this.speak('Great job! A to Z complete!');
+      this.callbacks.onUpdate?.({
+        mode: 'learn',
+        grade: this.grade,
+        item: ABCD_DATA[ABCD_DATA.length - 1],
+        learnIdx: ABCD_DATA.length - 1,
+        autoPlaying: false,
+      });
+      return;
+    }
+    this.learnIdx = idx;
+    const item = ABCD_DATA[idx];
+    this.callbacks.onUpdate?.({
+      mode: 'learn',
+      grade: this.grade,
+      item,
+      learnIdx: idx,
+      autoPlaying: true,
+    });
+    this.speak(`${item.letter} for ${item.word}`, 0, () => {
+      if (!this.running || !this.autoPlaying) return;
+      this.autoPlayTimer = setTimeout(() => this.runAutoPlayStep(idx + 1), 450);
+    });
+  }
+
   selectLearnLetter(idx) {
+    this.stopAutoPlay();
     this.learnIdx = (idx + ABCD_DATA.length) % ABCD_DATA.length;
     const item = ABCD_DATA[this.learnIdx];
     sound.uiClick();
     this.speak(`${item.letter} for ${item.word}`);
     this.callbacks.onUpdate?.({
       mode: 'learn',
+      grade: this.grade,
       item,
       learnIdx: this.learnIdx,
+      autoPlaying: false,
     });
   }
 
@@ -312,11 +383,13 @@ export class AbcdGame {
   emitQuizState() {
     this.callbacks.onUpdate?.({
       mode: 'quiz',
+      grade: this.grade,
       gradeLabel: CLASS_LABELS[this.grade] || 'Nursery',
       score: this.score,
       streak: this.streak,
       lives: this.lives,
       question: this.currentQ,
+      autoPlaying: this.autoPlaying,
     });
   }
 }

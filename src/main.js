@@ -1422,6 +1422,13 @@ function openAbcdMenu() {
         const hudQuiz = document.getElementById('ab-hud-quiz');
         const choicesEl = document.getElementById('ab-choices');
         const gridEl = document.getElementById('ab-learn-grid');
+        const autoBtn = document.getElementById('ab-autoplay-btn');
+
+        if (autoBtn) {
+          const showAuto = s.mode === 'learn' || s.grade === 'nursery';
+          autoBtn.classList.toggle('hidden', !showAuto);
+          autoBtn.textContent = s.autoPlaying ? '⏸ Stop A-Z' : '▶ Play A-Z';
+        }
 
         if (s.mode === 'learn') {
           hudQuiz.classList.add('hidden');
@@ -1539,6 +1546,7 @@ document.querySelectorAll('.abcd-class-btn').forEach((btn) => {
   btn.addEventListener('click', () => startAbcdMatch('quiz', btn.dataset.grade));
 });
 document.getElementById('ab-speak-btn').addEventListener('click', () => abcdGame && abcdGame.repeatCurrent());
+document.getElementById('ab-autoplay-btn').addEventListener('click', () => abcdGame && abcdGame.toggleAutoPlay());
 document.getElementById('ab-prev-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx - 1));
 document.getElementById('ab-next-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx + 1));
 document.getElementById('abcd-back-portal').addEventListener('click', exitAbcdToPortal);
