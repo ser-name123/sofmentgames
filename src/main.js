@@ -2238,8 +2238,22 @@ function openRailMenu() {
       onHudUpdate: (s) => {
         const promptEl = document.getElementById('rail-start-prompt');
         if (promptEl) promptEl.classList.toggle('hidden', !s.waitingStart);
+        const stBanner = document.getElementById('rail-station-banner');
+        const stPill = document.getElementById('rail-station-pill');
+        if (stBanner && stPill) {
+          stBanner.classList.toggle('hidden', !s.stationBanner);
+          if (s.stationBanner) {
+            stPill.textContent = s.stationBanner;
+            stPill.style.borderColor = s.stationBraking ? '#22c55e' : '#facc15';
+            stPill.style.color = s.stationBraking ? '#4ade80' : '#fde047';
+          }
+        }
         document.getElementById('rail-stage').textContent = s.mode === 'endless' ? 'ENDLESS' : s.stage;
+        const trkEl = document.getElementById('rail-track');
+        if (trkEl) trkEl.textContent = s.queuedDir ? `${s.trackNum} ${s.queuedDir < 0 ? '◀' : '▶'}` : String(s.trackNum || 3);
         document.getElementById('rail-speed').textContent = `${s.speed} KM/H`;
+        const paxEl = document.getElementById('rail-pax');
+        if (paxEl) paxEl.textContent = s.passengers || 0;
         document.getElementById('rail-pct').textContent = s.mode === 'endless' ? `${s.distance}m` : `${s.pct}%`;
         document.getElementById('rail-score').textContent = s.score;
         document.getElementById('rail-lives').textContent = '❤️'.repeat(Math.max(0, s.lives)) || '💔';
@@ -2297,6 +2311,7 @@ document.getElementById('rail-go-portal').addEventListener('click', exitRailToPo
 
 document.getElementById('rail-left-btn').addEventListener('click', () => railGame && railGame.switchLane(-1));
 document.getElementById('rail-right-btn').addEventListener('click', () => railGame && railGame.switchLane(1));
+document.getElementById('rail-cam-btn').addEventListener('click', () => railGame && railGame.toggleCamera());
 const bindRailHold = (id, key) => {
   const el = document.getElementById(id);
   if (!el) return;
@@ -2308,6 +2323,7 @@ const bindRailHold = (id, key) => {
   el.addEventListener('touchend', () => set(false));
 };
 bindRailHold('rail-gas-btn', 'up');
+bindRailHold('rail-brake-btn', 'down');
 bindRailHold('rail-boost-btn', 'boost');
 
 window.addEventListener('keydown', (e) => {
@@ -2315,6 +2331,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'w' || e.key === 'ArrowUp') railGame.setInput('up', true);
   if (k === 's' || e.key === 'ArrowDown') railGame.setInput('down', true);
+  if (k === 'c' && !e.repeat) railGame.toggleCamera();
   if ((k === 'a' || e.key === 'ArrowLeft') && !e.repeat) railGame.switchLane(-1);
   if ((k === 'd' || e.key === 'ArrowRight') && !e.repeat) railGame.switchLane(1);
   if (e.code === 'Space' || e.key === 'Shift') { e.preventDefault(); railGame.setInput('boost', true); }
