@@ -194,6 +194,7 @@ function openCubesMenu() {
   container.classList.remove('hidden');
   ensureGameInitialized();
   startScreen.classList.add('active');
+  saveNavSession('cubes-by-sofment', 'menu');
 }
 
 function returnToPortal() {
@@ -208,6 +209,7 @@ function returnToPortal() {
   hud.classList.add('hidden');
   container.classList.add('hidden');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 function openNeonDriftMenu() {
@@ -239,6 +241,7 @@ function openNeonDriftMenu() {
     });
   }
   neonMenu.classList.add('active');
+  saveNavSession('neon-racer', 'menu');
 }
 
 function startNeonRace() {
@@ -247,6 +250,7 @@ function startNeonRace() {
   neonGameover.classList.remove('active');
   neonHud.classList.remove('hidden');
   neonGame.startRace();
+  saveNavSession('neon-racer', 'play');
 }
 
 function exitNeonToPortal() {
@@ -259,13 +263,14 @@ function exitNeonToPortal() {
   neonHud.classList.add('hidden');
   neonContainer.classList.add('hidden');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('neon-play-btn').addEventListener('click', startNeonRace);
 document.getElementById('neon-retry-btn').addEventListener('click', startNeonRace);
 document.getElementById('neon-back-portal').addEventListener('click', exitNeonToPortal);
 document.getElementById('neon-go-portal').addEventListener('click', exitNeonToPortal);
-document.getElementById('nd-exit-btn').addEventListener('click', exitNeonToPortal);
+document.getElementById('nd-exit-btn').addEventListener('click', () => backOneStep());
 
 const ndMobileNitro = document.getElementById('nd-mobile-nitro');
 ndMobileNitro.addEventListener('touchstart', (e) => { e.preventDefault(); if (neonGame) neonGame.setBoost(true); });
@@ -323,6 +328,7 @@ function openGalaxyMenu() {
     });
   }
   galaxyMenu.classList.add('active');
+  saveNavSession('space-blast', 'menu');
 }
 
 function startGalaxyMatch() {
@@ -331,6 +337,7 @@ function startGalaxyMatch() {
   galaxyGameover.classList.remove('active');
   galaxyHud.classList.remove('hidden');
   galaxyGame.startMatch();
+  saveNavSession('space-blast', 'play');
 }
 
 function exitGalaxyToPortal() {
@@ -343,13 +350,14 @@ function exitGalaxyToPortal() {
   galaxyHud.classList.add('hidden');
   galaxyContainer.classList.add('hidden');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('galaxy-play-btn').addEventListener('click', startGalaxyMatch);
 document.getElementById('galaxy-retry-btn').addEventListener('click', startGalaxyMatch);
 document.getElementById('galaxy-back-portal').addEventListener('click', exitGalaxyToPortal);
 document.getElementById('galaxy-go-portal').addEventListener('click', exitGalaxyToPortal);
-document.getElementById('gs-exit-btn').addEventListener('click', exitGalaxyToPortal);
+document.getElementById('gs-exit-btn').addEventListener('click', () => backOneStep());
 
 // ==================== STACK MASTER ====================
 const stackContainer = document.getElementById('stack-container');
@@ -358,6 +366,7 @@ const stackGameover = document.getElementById('stack-gameover');
 
 function launchStackMaster() {
   sound.init();
+  saveNavSession('stack-tower', 'play');
   portalScreen.classList.add('hidden');
   stackContainer.classList.remove('hidden');
   stackHud.classList.remove('hidden');
@@ -389,6 +398,7 @@ function exitStackToPortal() {
   stackHud.classList.add('hidden');
   stackGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 stackContainer.addEventListener('mousedown', () => { if (stackGame && stackGame.running) stackGame.dropBlock(); });
@@ -404,6 +414,7 @@ const pingGameover = document.getElementById('ping-gameover');
 
 function launchCyberPing() {
   sound.init();
+  saveNavSession('cyber-pong', 'play');
   portalScreen.classList.add('hidden');
   pingContainer.classList.remove('hidden');
   pingHud.classList.remove('hidden');
@@ -432,6 +443,7 @@ function exitPingToPortal() {
   pingHud.classList.add('hidden');
   pingGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('cp-retry-btn').addEventListener('click', launchCyberPing);
@@ -444,6 +456,7 @@ const blockGameover = document.getElementById('block-gameover');
 
 function launchBlockPuzzle() {
   sound.init();
+  saveNavSession('block-blast', 'play');
   portalScreen.classList.add('hidden');
   blockScreen.classList.remove('hidden');
   blockGameover.classList.remove('active');
@@ -472,6 +485,7 @@ function exitBlockToPortal() {
   blockScreen.classList.add('hidden');
   blockGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('bp-retry-btn').addEventListener('click', launchBlockPuzzle);
@@ -485,6 +499,7 @@ const snakeGameover = document.getElementById('snake-gameover');
 
 function launchSnakeClash() {
   sound.init();
+  saveNavSession('snake-clash', 'play');
   portalScreen.classList.add('hidden');
   snakeContainer.classList.remove('hidden');
   snakeHud.classList.remove('hidden');
@@ -512,6 +527,7 @@ function exitSnakeToPortal() {
   snakeHud.classList.add('hidden');
   snakeGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('sc-retry-btn').addEventListener('click', launchSnakeClash);
@@ -628,6 +644,7 @@ function openPoolMenu() {
     });
   }
   poolMenu.classList.add('active');
+  saveNavSession('pool-8ball', 'menu');
 }
 
 function startPoolInviteHost() {
@@ -726,6 +743,7 @@ function startPoolMatch(mode) {
   poolGameover.classList.remove('active');
   poolHud.classList.remove('hidden');
   poolGame.startMatch(mode);
+  saveNavSession('pool-8ball', 'play', { mode });
 }
 
 function exitPoolToPortal() {
@@ -737,6 +755,7 @@ function exitPoolToPortal() {
   poolHud.classList.add('hidden');
   poolGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
   if (window.location.search.includes('pool=')) {
     window.history.replaceState({}, '', window.location.pathname);
   }
@@ -757,7 +776,7 @@ document.getElementById('pool-copy-btn').addEventListener('click', () => {
 });
 document.getElementById('pool-back-portal').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-retry-btn').addEventListener('click', () => startPoolMatch(poolMode));
-document.getElementById('pl-exit-btn').addEventListener('click', exitPoolToPortal);
+document.getElementById('pl-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('pl-go-portal').addEventListener('click', exitPoolToPortal);
 document.getElementById('pl-rules-btn').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.add('active'));
 document.getElementById('pl-rules-close').addEventListener('click', () => document.getElementById('pool-rules-modal').classList.remove('active'));
@@ -831,6 +850,7 @@ function openLudoMenu() {
     });
   }
   ludoMenu.classList.add('active');
+  saveNavSession('ludo-royal', 'menu');
 }
 
 function startLudoMatch(mode, playerCount = 4, names = null, mySeat = 0) {
@@ -841,6 +861,7 @@ function startLudoMatch(mode, playerCount = 4, names = null, mySeat = 0) {
   ludoGameover.classList.remove('active');
   ludoScreen.classList.remove('hidden');
   ludoGame.startMatch(mode, playerCount, names, mySeat);
+  saveNavSession('ludo-royal', 'play', { mode, count: playerCount });
 }
 
 function startLudoInviteHost(targetCount, hostName) {
@@ -978,6 +999,7 @@ function exitLudoToPortal() {
   ludoScreen.classList.add('hidden');
   ludoGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
   if (window.location.search.includes('ludo=')) {
     window.history.replaceState({}, '', window.location.pathname);
   }
@@ -1015,7 +1037,7 @@ document.getElementById('ludo-copy-btn').addEventListener('click', () => {
 });
 document.getElementById('ld-roll-btn').addEventListener('click', () => ludoGame && ludoGame.rollDice());
 document.getElementById('ludo-back-portal').addEventListener('click', exitLudoToPortal);
-document.getElementById('ludo-exit-btn').addEventListener('click', exitLudoToPortal);
+document.getElementById('ludo-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('ld-retry-btn').addEventListener('click', () => startLudoMatch(ludoMode, ludoCount));
 document.getElementById('ld-go-portal').addEventListener('click', exitLudoToPortal);
 
@@ -1063,6 +1085,7 @@ function openSaapMenu() {
     });
   }
   saapMenu.classList.add('active');
+  saveNavSession('saap-sidhi', 'menu');
 }
 
 function startSaapMatch(mode, count) {
@@ -1073,6 +1096,7 @@ function startSaapMatch(mode, count) {
   saapGameover.classList.remove('active');
   saapScreen.classList.remove('hidden');
   saapGame.startMatch(mode, count);
+  saveNavSession('saap-sidhi', 'play', { mode, count });
 }
 
 function exitSaapToPortal() {
@@ -1081,6 +1105,7 @@ function exitSaapToPortal() {
   saapScreen.classList.add('hidden');
   saapGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('saap-cpu-btn').addEventListener('click', () => {
@@ -1098,7 +1123,7 @@ document.querySelectorAll('.saap-count-btn').forEach((btn) => {
 });
 document.getElementById('ss-roll-btn').addEventListener('click', () => saapGame && saapGame.rollDice());
 document.getElementById('saap-back-portal').addEventListener('click', exitSaapToPortal);
-document.getElementById('saap-exit-btn').addEventListener('click', exitSaapToPortal);
+document.getElementById('saap-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('ss-retry-btn').addEventListener('click', () => startSaapMatch(saapMode, saapCount));
 document.getElementById('ss-go-portal').addEventListener('click', exitSaapToPortal);
 
@@ -1132,6 +1157,7 @@ function openChessMenu() {
     });
   }
   chessMenu.classList.add('active');
+  saveNavSession('chess-royal', 'menu');
 }
 
 function startChessMatch(mode) {
@@ -1141,6 +1167,7 @@ function startChessMatch(mode) {
   chessGameover.classList.remove('active');
   chessScreen.classList.remove('hidden');
   chessGame.startMatch(mode);
+  saveNavSession('chess-royal', 'play', { mode });
 }
 
 function exitChessToPortal() {
@@ -1149,12 +1176,13 @@ function exitChessToPortal() {
   chessScreen.classList.add('hidden');
   chessGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('chess-cpu-btn').addEventListener('click', () => startChessMatch('cpu'));
 document.getElementById('chess-local-btn').addEventListener('click', () => startChessMatch('local'));
 document.getElementById('chess-back-portal').addEventListener('click', exitChessToPortal);
-document.getElementById('chess-exit-btn').addEventListener('click', exitChessToPortal);
+document.getElementById('chess-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('chess-retry-btn').addEventListener('click', () => startChessMatch(chessMode));
 document.getElementById('chess-go-portal').addEventListener('click', exitChessToPortal);
 
@@ -1194,6 +1222,7 @@ function openTempleMenu() {
     });
   }
   templeMenu.classList.add('active');
+  saveNavSession('temple-run', 'menu');
 }
 
 function startTempleRun() {
@@ -1202,6 +1231,7 @@ function startTempleRun() {
   templeGameover.classList.remove('active');
   templeHud.classList.remove('hidden');
   templeGame.startMatch();
+  saveNavSession('temple-run', 'play');
 }
 
 function exitTempleToPortal() {
@@ -1211,12 +1241,13 @@ function exitTempleToPortal() {
   templeHud.classList.add('hidden');
   templeGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('temple-play-btn').addEventListener('click', startTempleRun);
 document.getElementById('temple-retry-btn').addEventListener('click', startTempleRun);
 document.getElementById('temple-back-portal').addEventListener('click', exitTempleToPortal);
-document.getElementById('tr-exit-btn').addEventListener('click', exitTempleToPortal);
+document.getElementById('tr-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('temple-go-portal').addEventListener('click', exitTempleToPortal);
 
 let trTouchStart = null;
@@ -1268,6 +1299,7 @@ function openRagdollMenu() {
     });
   }
   ragdollMenu.classList.add('active');
+  saveNavSession('ragdoll-archers', 'menu');
 }
 
 function startRagdollMatch(mode) {
@@ -1277,6 +1309,7 @@ function startRagdollMatch(mode) {
   ragdollGameover.classList.remove('active');
   ragdollScreen.classList.remove('hidden');
   ragdollGame.startMatch(mode);
+  saveNavSession('ragdoll-archers', 'play', { mode });
 }
 
 function exitRagdollToPortal() {
@@ -1285,12 +1318,13 @@ function exitRagdollToPortal() {
   ragdollScreen.classList.add('hidden');
   ragdollGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('ragdoll-cpu-btn').addEventListener('click', () => startRagdollMatch('cpu'));
 document.getElementById('ragdoll-2p-btn').addEventListener('click', () => startRagdollMatch('2p'));
 document.getElementById('ragdoll-back-portal').addEventListener('click', exitRagdollToPortal);
-document.getElementById('ra-exit-btn').addEventListener('click', exitRagdollToPortal);
+document.getElementById('ra-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('ragdoll-retry-btn').addEventListener('click', () => startRagdollMatch(ragdollMode));
 document.getElementById('ragdoll-go-portal').addEventListener('click', exitRagdollToPortal);
 
@@ -1447,6 +1481,7 @@ function openMathMenu() {
     });
   }
   mathMenu.classList.add('active');
+  saveNavSession('kids-math', 'menu');
 }
 
 function startMathMatch(mode) {
@@ -1457,6 +1492,7 @@ function startMathMatch(mode) {
   mathScreen.classList.remove('hidden');
   document.getElementById('km-choices').dataset.qid = '';
   mathGame.startMatch(mode);
+  saveNavSession('kids-math', 'play', { grade: mode });
 }
 
 function exitMathToPortal() {
@@ -1465,6 +1501,7 @@ function exitMathToPortal() {
   mathScreen.classList.add('hidden');
   mathGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 function startMathSpecial(kind) {
@@ -1474,6 +1511,7 @@ function startMathSpecial(kind) {
   mathScreen.classList.remove('hidden');
   if (kind === 'count100') mathGame.startCount100();
   else mathGame.startTables();
+  saveNavSession('kids-math', 'play', { kind });
 }
 
 document.getElementById('math-count-btn').addEventListener('click', () => startMathSpecial('count100'));
@@ -1484,7 +1522,7 @@ document.querySelectorAll('.math-class-btn').forEach((btn) => {
 });
 document.getElementById('km-speak-btn').addEventListener('click', () => mathGame && mathGame.repeatQuestion());
 document.getElementById('math-back-portal').addEventListener('click', exitMathToPortal);
-document.getElementById('math-exit-btn').addEventListener('click', exitMathToPortal);
+document.getElementById('math-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('math-retry-btn').addEventListener('click', () => startMathMatch(mathMode));
 document.getElementById('math-go-portal').addEventListener('click', exitMathToPortal);
 
@@ -1604,6 +1642,7 @@ function openAbcdMenu() {
     });
   }
   abcdMenu.classList.add('active');
+  saveNavSession('abcd-kids', 'menu');
 }
 
 function startAbcdMatch(mode, grade = 'nursery') {
@@ -1615,6 +1654,7 @@ function startAbcdMatch(mode, grade = 'nursery') {
   abcdScreen.classList.remove('hidden');
   document.getElementById('ab-choices').dataset.qid = '';
   abcdGame.startMatch(mode, grade);
+  saveNavSession('abcd-kids', 'play', { mode, grade });
 }
 
 function exitAbcdToPortal() {
@@ -1623,6 +1663,7 @@ function exitAbcdToPortal() {
   abcdScreen.classList.add('hidden');
   abcdGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('abcd-learn-btn').addEventListener('click', () => startAbcdMatch('learn', 'nursery'));
@@ -1634,7 +1675,7 @@ document.getElementById('ab-autoplay-btn').addEventListener('click', () => abcdG
 document.getElementById('ab-prev-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx - 1));
 document.getElementById('ab-next-btn').addEventListener('click', () => abcdGame && abcdGame.selectLearnLetter(abcdGame.learnIdx + 1));
 document.getElementById('abcd-back-portal').addEventListener('click', exitAbcdToPortal);
-document.getElementById('abcd-exit-btn').addEventListener('click', exitAbcdToPortal);
+document.getElementById('abcd-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('abcd-retry-btn').addEventListener('click', () => startAbcdMatch(abcdMode, abcdGrade));
 document.getElementById('abcd-go-portal').addEventListener('click', exitAbcdToPortal);
 
@@ -1672,6 +1713,7 @@ function openBloxdMenu() {
     });
   }
   bloxdMenu.classList.add('active');
+  saveNavSession('bloxdhop-io', 'menu');
 }
 
 function startBloxdMatch(stage = 1) {
@@ -1681,6 +1723,7 @@ function startBloxdMatch(stage = 1) {
   bloxdGameover.classList.remove('active');
   bloxdHud.classList.remove('hidden');
   bloxdGame.startMatch(stage);
+  saveNavSession('bloxdhop-io', 'play', { stage });
 }
 
 function exitBloxdToPortal() {
@@ -1690,12 +1733,13 @@ function exitBloxdToPortal() {
   bloxdHud.classList.add('hidden');
   bloxdGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('bloxd-play-btn').addEventListener('click', () => startBloxdMatch(1));
 document.getElementById('bloxd-next-btn').addEventListener('click', () => startBloxdMatch(bloxdStage));
 document.getElementById('bloxd-back-portal').addEventListener('click', exitBloxdToPortal);
-document.getElementById('bh-exit-btn').addEventListener('click', exitBloxdToPortal);
+document.getElementById('bh-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('bloxd-go-portal').addEventListener('click', exitBloxdToPortal);
 document.getElementById('bh-jump-btn').addEventListener('touchstart', (e) => { e.preventDefault(); bloxdGame?.jump(); });
 
@@ -1776,6 +1820,7 @@ function openFpsMenu() {
     });
   }
   fpsMenu.classList.add('active');
+  saveNavSession('strikezone-fps', 'menu');
 }
 
 function startFpsMatch() {
@@ -1784,6 +1829,7 @@ function startFpsMatch() {
   fpsGameover.classList.remove('active');
   fpsHud.classList.remove('hidden');
   fpsGame.startMatch();
+  saveNavSession('strikezone-fps', 'play');
 }
 
 function exitFpsToPortal() {
@@ -1794,12 +1840,13 @@ function exitFpsToPortal() {
   fpsHud.classList.add('hidden');
   fpsGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('fps-play-btn').addEventListener('click', startFpsMatch);
 document.getElementById('fps-retry-btn').addEventListener('click', startFpsMatch);
 document.getElementById('fps-back-portal').addEventListener('click', exitFpsToPortal);
-document.getElementById('fz-exit-btn').addEventListener('click', exitFpsToPortal);
+document.getElementById('fz-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('fps-go-portal').addEventListener('click', exitFpsToPortal);
 document.getElementById('fz-fire-btn').addEventListener('touchstart', (e) => { e.preventDefault(); fpsGame?.setFiring(true); });
 document.getElementById('fz-fire-btn').addEventListener('touchend', () => fpsGame?.setFiring(false));
@@ -1918,6 +1965,7 @@ function openWowMenu() {
     });
   }
   wowMenu.classList.add('active');
+  saveNavSession('words-wonders', 'menu');
 }
 
 function startWowMatch(lvlIdx = 0) {
@@ -1927,6 +1975,7 @@ function startWowMatch(lvlIdx = 0) {
   wowGameover.classList.remove('active');
   wowScreen.classList.remove('hidden');
   wowGame.startMatch(lvlIdx);
+  saveNavSession('words-wonders', 'play', { levelIdx: lvlIdx });
 }
 
 function exitWowToPortal() {
@@ -1934,12 +1983,13 @@ function exitWowToPortal() {
   wowScreen.classList.add('hidden');
   wowGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('wow-play-btn').addEventListener('click', () => startWowMatch(0));
 document.getElementById('wow-next-btn').addEventListener('click', () => startWowMatch(wowLevelIdx));
 document.getElementById('wow-back-portal').addEventListener('click', exitWowToPortal);
-document.getElementById('wow-exit-btn').addEventListener('click', exitWowToPortal);
+document.getElementById('wow-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('wow-go-portal').addEventListener('click', exitWowToPortal);
 document.getElementById('ww-shuffle-btn').addEventListener('click', () => wowGame?.shuffleWheel());
 document.getElementById('ww-clear-btn').addEventListener('click', () => wowGame?.clearSelection());
@@ -2018,6 +2068,7 @@ function openMmMenu() {
     });
   }
   mmMenu.classList.add('active');
+  saveNavSession('matching-moments', 'menu');
 }
 
 function startMmMatch(stage = 1, keepScore = false) {
@@ -2028,6 +2079,7 @@ function startMmMatch(stage = 1, keepScore = false) {
   mmScreen.classList.remove('hidden');
   document.getElementById('mm-grid').innerHTML = '';
   mmGame.startMatch(stage, keepScore);
+  saveNavSession('matching-moments', 'play', { stage, keepScore });
 }
 
 function exitMmToPortal() {
@@ -2035,58 +2087,137 @@ function exitMmToPortal() {
   mmScreen.classList.add('hidden');
   mmGameover.classList.remove('active');
   portalScreen.classList.remove('hidden');
+  clearNavSession();
 }
 
 document.getElementById('mm-play-btn').addEventListener('click', () => startMmMatch(1, false));
 document.getElementById('mm-next-btn').addEventListener('click', () => startMmMatch(mmStage, true));
 document.getElementById('mm-peek-btn').addEventListener('click', () => mmGame?.usePeek());
 document.getElementById('mm-back-portal').addEventListener('click', exitMmToPortal);
-document.getElementById('mm-exit-btn').addEventListener('click', exitMmToPortal);
+document.getElementById('mm-exit-btn').addEventListener('click', () => backOneStep());
 document.getElementById('mm-go-portal').addEventListener('click', exitMmToPortal);
+
+const SESSION_KEY = 'sofment_active_session';
+let isRestoringSession = false;
+let isSteppingBack = false;
+
+function getSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function saveNavSession(gameId, step, opts = {}) {
+  if (isRestoringSession) return;
+  try {
+    const prev = getSavedSession();
+    const sameStep = prev && prev.gameId === gameId && prev.step === step;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ gameId, step, opts }));
+    const targetHash = `#${step}=${gameId}`;
+    if (window.location.hash !== targetHash) {
+      if (sameStep) window.history.replaceState({ gameId, step }, '', targetHash);
+      else window.history.pushState({ gameId, step }, '', targetHash);
+    }
+  } catch { }
+}
+
+function clearNavSession() {
+  if (isRestoringSession || isSteppingBack) return;
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    if (window.location.hash) {
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    }
+  } catch { }
+}
+
+function backOneStep(fromPopstate = false) {
+  const s = getSavedSession();
+  if (!s) return;
+  const entry = GAME_SESSION_MAP[s.gameId];
+  if (!entry) { clearNavSession(); return; }
+
+  isSteppingBack = true;
+  try {
+    entry.exit();
+    if (s.step === 'play' && entry.hasMenu) {
+      isSteppingBack = false;
+      entry.openMenu();
+      if (!fromPopstate && window.location.hash !== `#menu=${s.gameId}`) {
+        window.history.replaceState({ gameId: s.gameId, step: 'menu' }, '', `#menu=${s.gameId}`);
+      }
+    } else {
+      isSteppingBack = false;
+      clearNavSession();
+    }
+  } finally {
+    isSteppingBack = false;
+  }
+}
+
+window.addEventListener('popstate', () => {
+  const s = getSavedSession();
+  if (s) backOneStep(true);
+});
+
+const GAME_SESSION_MAP = {
+  'cubes-by-sofment': { hasMenu: true, openMenu: openCubesMenu, exit: returnToPortal, startPlay: () => beginGame() },
+  'neon-racer': { hasMenu: true, openMenu: openNeonDriftMenu, exit: exitNeonToPortal, startPlay: () => startNeonRace() },
+  'space-blast': { hasMenu: true, openMenu: openGalaxyMenu, exit: exitGalaxyToPortal, startPlay: () => startGalaxyMatch() },
+  'stack-tower': { hasMenu: false, openMenu: launchStackMaster, exit: exitStackToPortal, startPlay: () => launchStackMaster() },
+  'cyber-pong': { hasMenu: false, openMenu: launchCyberPing, exit: exitPingToPortal, startPlay: () => launchCyberPing() },
+  'block-blast': { hasMenu: false, openMenu: launchBlockPuzzle, exit: exitBlockToPortal, startPlay: () => launchBlockPuzzle() },
+  'snake-clash': { hasMenu: false, openMenu: launchSnakeClash, exit: exitSnakeToPortal, startPlay: () => launchSnakeClash() },
+  'pool-8ball': { hasMenu: true, openMenu: openPoolMenu, exit: exitPoolToPortal, startPlay: (o) => startPoolMatch(o?.mode || 'cpu') },
+  'ludo-royal': { hasMenu: true, openMenu: openLudoMenu, exit: exitLudoToPortal, startPlay: (o) => startLudoMatch(o?.mode || 'cpu', o?.count || 4) },
+  'saap-sidhi': { hasMenu: true, openMenu: openSaapMenu, exit: exitSaapToPortal, startPlay: (o) => startSaapMatch(o?.mode || 'cpu', o?.count || 2) },
+  'chess-royal': { hasMenu: true, openMenu: openChessMenu, exit: exitChessToPortal, startPlay: (o) => startChessMatch(o?.mode || 'cpu') },
+  'temple-run': { hasMenu: true, openMenu: openTempleMenu, exit: exitTempleToPortal, startPlay: () => startTempleRun() },
+  'ragdoll-archers': { hasMenu: true, openMenu: openRagdollMenu, exit: exitRagdollToPortal, startPlay: (o) => startRagdollMatch(o?.mode || 'cpu') },
+  'kids-math': {
+    hasMenu: true,
+    openMenu: openMathMenu,
+    exit: exitMathToPortal,
+    startPlay: (o) => {
+      if (o?.kind) startMathSpecial(o.kind, o);
+      else startMathMatch(o?.grade || 'nursery');
+    },
+  },
+  'abcd-kids': {
+    hasMenu: true,
+    openMenu: openAbcdMenu,
+    exit: exitAbcdToPortal,
+    startPlay: (o) => startAbcdMatch(o?.mode || 'quiz', o?.grade || 'nursery', o),
+  },
+  'bloxdhop-io': { hasMenu: true, openMenu: openBloxdMenu, exit: exitBloxdToPortal, startPlay: (o) => startBloxdMatch(o?.stage || 1) },
+  'strikezone-fps': { hasMenu: true, openMenu: openFpsMenu, exit: exitFpsToPortal, startPlay: () => startFpsMatch() },
+  'words-wonders': { hasMenu: true, openMenu: openWowMenu, exit: exitWowToPortal, startPlay: (o) => startWowMatch(o?.levelIdx || 0, o) },
+  'matching-moments': { hasMenu: true, openMenu: openMmMenu, exit: exitMmToPortal, startPlay: (o) => startMmMatch(o?.stage || 1, !!o?.keepScore) },
+};
 
 initPortal((gameId) => {
   sound.init();
   sound.uiClick();
-  if (gameId === 'cubes-by-sofment') {
-    openCubesMenu();
-  } else if (gameId === 'neon-racer') {
-    openNeonDriftMenu();
-  } else if (gameId === 'space-blast') {
-    openGalaxyMenu();
-  } else if (gameId === 'stack-tower') {
-    launchStackMaster();
-  } else if (gameId === 'cyber-pong') {
-    launchCyberPing();
-  } else if (gameId === 'block-blast') {
-    launchBlockPuzzle();
-  } else if (gameId === 'snake-clash') {
-    launchSnakeClash();
-  } else if (gameId === 'pool-8ball') {
-    openPoolMenu();
-  } else if (gameId === 'ludo-royal') {
-    openLudoMenu();
-  } else if (gameId === 'saap-sidhi') {
-    openSaapMenu();
-  } else if (gameId === 'chess-royal') {
-    openChessMenu();
-  } else if (gameId === 'temple-run') {
-    openTempleMenu();
-  } else if (gameId === 'ragdoll-archers') {
-    openRagdollMenu();
-  } else if (gameId === 'kids-math') {
-    openMathMenu();
-  } else if (gameId === 'abcd-kids') {
-    openAbcdMenu();
-  } else if (gameId === 'bloxdhop-io') {
-    openBloxdMenu();
-  } else if (gameId === 'strikezone-fps') {
-    openFpsMenu();
-  } else if (gameId === 'words-wonders') {
-    openWowMenu();
-  } else if (gameId === 'matching-moments') {
-    openMmMenu();
-  }
+  const entry = GAME_SESSION_MAP[gameId];
+  if (entry) entry.openMenu();
 }, showFeedToast);
+
+if (!urlLudoRoom && !urlPoolRoom) {
+  const saved = getSavedSession();
+  if (saved && GAME_SESSION_MAP[saved.gameId]) {
+    const entry = GAME_SESSION_MAP[saved.gameId];
+    isRestoringSession = true;
+    try {
+      entry.openMenu();
+      if (saved.step === 'play') {
+        entry.startPlay(saved.opts || {});
+      }
+    } finally {
+      isRestoringSession = false;
+    }
+  }
+}
 
 function beginGame() {
   sound.init();
@@ -2097,6 +2228,7 @@ function beginGame() {
   awaitingFirstClick = true;
   clickStartPrompt.classList.remove('hidden');
   g.startMatch(nameInput.value.trim() || 'Player', selectedSkin, false);
+  saveNavSession('cubes-by-sofment', 'play');
 }
 
 function handleFirstClickStart(clientX, clientY) {
