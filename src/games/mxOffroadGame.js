@@ -5,40 +5,43 @@ import { sound } from '../audio.js';
 const TRAIL_HALF_W = 6.8;
 const TERRAIN_HALF_W = 36;
 const SEG_LEN = 12;
-const X_COLS = 18;
+const X_COLS = 16;
 
 const BIOMES = [
   {
     name: 'Pine Ridge',
-    skyTop: '#0d1b2a',
-    skyMid: '#274c77',
+    skyTop: '#0f2038',
+    skyMid: '#3b648f',
     skyHoriz: '#f4a261',
-    fog: 0x3b4d63,
-    dirt: '#5c4028',
+    fog: 0x4b6278,
+    dirt: '#63442a',
+    rut: '#3e2918',
     grass: '#2d5a27',
-    rock: '#4a4e57',
-    sunColor: 0xffc978,
+    rock: '#525866',
+    sunColor: 0xffd180,
   },
   {
     name: 'Red Canyon',
-    skyTop: '#1a0f1c',
-    skyMid: '#6d2e46',
-    skyHoriz: '#e76f51',
-    fog: 0x5c342e,
-    dirt: '#7c3f26',
+    skyTop: '#1e1020',
+    skyMid: '#78344b',
+    skyHoriz: '#f07154',
+    fog: 0x6b3a34,
+    dirt: '#7c4028',
+    rut: '#4f2414',
     grass: '#5e4b2c',
-    rock: '#6b3b30',
-    sunColor: 0xff8c5a,
+    rock: '#784236',
+    sunColor: 0xff925c,
   },
   {
     name: 'Alpine Dusk',
-    skyTop: '#0b1026',
-    skyMid: '#2b2d5c',
-    skyHoriz: '#c77dff',
-    fog: 0x2c2b4b,
-    dirt: '#4a3d38',
-    grass: '#264653',
-    rock: '#3d405b',
+    skyTop: '#0c1229',
+    skyMid: '#2e3166',
+    skyHoriz: '#d482ff',
+    fog: 0x353359,
+    dirt: '#4f403a',
+    rut: '#2e2420',
+    grass: '#264a56',
+    rock: '#434663',
     sunColor: 0xf472b6,
   },
 ];
@@ -48,20 +51,20 @@ function createDirtTexture() {
   c.width = 256;
   c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#8b684c';
+  g.fillStyle = '#9a785a';
   g.fillRect(0, 0, 256, 256);
 
-  // Subtle tire ruts & gravel grain
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 3200; i++) {
     const x = Math.random() * 256;
     const y = Math.random() * 256;
-    const s = 1 + Math.random() * 2.5;
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(40,26,14,0.22)' : 'rgba(220,195,165,0.16)';
+    const s = 1 + Math.random() * 2.4;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(35,20,10,0.24)' : 'rgba(235,210,180,0.16)';
     g.fillRect(x, y, s, s);
   }
-  g.fillStyle = 'rgba(45,28,15,0.16)';
-  g.fillRect(88, 0, 14, 256);
-  g.fillRect(154, 0, 14, 256);
+  // Dual tire ruts
+  g.fillStyle = 'rgba(38,22,12,0.22)';
+  g.fillRect(86, 0, 16, 256);
+  g.fillRect(154, 0, 16, 256);
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -76,20 +79,21 @@ function createRampTexture() {
   c.width = 128;
   c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#9a5b25';
+  g.fillStyle = '#a46127';
   g.fillRect(0, 0, 128, 256);
   for (let y = 0; y < 256; y += 16) {
-    g.fillStyle = y % 32 === 0 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.06)';
+    g.fillStyle = y % 32 === 0 ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.07)';
     g.fillRect(0, y, 128, 3);
   }
-  // Yellow chevron launch arrows
+  // High-visibility yellow/orange launch chevrons pointing forward (-Z = top of texture)
   g.strokeStyle = '#facc15';
   g.lineWidth = 10;
-  for (const cy of [70, 145, 215]) {
+  g.lineCap = 'round';
+  for (const cy of [62, 134, 206]) {
     g.beginPath();
-    g.moveTo(28, cy + 24);
-    g.lineTo(64, cy - 10);
-    g.lineTo(100, cy + 24);
+    g.moveTo(28, cy + 22);
+    g.lineTo(64, cy - 12);
+    g.lineTo(100, cy + 22);
     g.stroke();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -99,16 +103,26 @@ function createRampTexture() {
 
 function createSkyTexture(biome) {
   const c = document.createElement('canvas');
-  c.width = 64;
+  c.width = 128;
   c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
   grad.addColorStop(0.0, biome.skyTop);
-  grad.addColorStop(0.45, biome.skyMid);
-  grad.addColorStop(0.72, biome.skyHoriz);
+  grad.addColorStop(0.38, biome.skyMid);
+  grad.addColorStop(0.62, biome.skyHoriz);
   grad.addColorStop(1.0, biome.skyMid);
   g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 256);
+  g.fillRect(0, 0, 128, 256);
+
+  // Soft horizon cloud wisps
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  for (let i = 0; i < 14; i++) {
+    const cx = Math.random() * 128;
+    const cy = 105 + Math.random() * 40;
+    g.beginPath();
+    g.ellipse(cx, cy, 18 + Math.random() * 20, 3 + Math.random() * 4, 0, 0, Math.PI * 2);
+    g.fill();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -146,6 +160,7 @@ export class MxOffroadGame {
     this.airPitchAccum = 0;
     this.grounded = true;
     this.wheelSpin = 0;
+    this.launchedRamp = null;
 
     this.keys = { up: false, down: false, left: false, right: false, boost: false };
 
@@ -160,9 +175,7 @@ export class MxOffroadGame {
     this.lastTime = performance.now();
     this.rafId = null;
 
-    this.dirtTex = createDirtTexture();
-    this.rampTex = createRampTexture();
-
+    this.initSharedAssets();
     this.init3D();
     this.onResize = this.onResize.bind(this);
     this.loop = this.loop.bind(this);
@@ -171,15 +184,68 @@ export class MxOffroadGame {
     this.rafId = requestAnimationFrame(this.loop);
   }
 
+  initSharedAssets() {
+    this.dirtTex = createDirtTexture();
+    this.rampTex = createRampTexture();
+
+    this.sharedMats = {
+      terrain: new THREE.MeshStandardMaterial({
+        map: this.dirtTex,
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.03,
+      }),
+      rampDeck: new THREE.MeshStandardMaterial({ map: this.rampTex, roughness: 0.72 }),
+      wood: new THREE.MeshStandardMaterial({ color: 0x6b3b18, roughness: 0.88 }),
+      rock: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, flatShading: true }),
+      rockDark: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.94, flatShading: true }),
+      coin: new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.45,
+        metalness: 0.85,
+        roughness: 0.18,
+      }),
+      nitro: new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.75,
+        metalness: 0.65,
+        roughness: 0.2,
+      }),
+      trunk: new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.92 }),
+      leaf1: new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.88, flatShading: true }),
+      leaf2: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85, flatShading: true }),
+      dust: new THREE.MeshBasicMaterial({ color: 0x9a7b56, transparent: true, opacity: 0.55 }),
+      crashDust: new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.8 }),
+    };
+
+    this.sharedGeos = {
+      trunk: new THREE.CylinderGeometry(0.22, 0.36, 2.8, 7),
+      cone1: new THREE.ConeGeometry(2.2, 2.7, 7),
+      cone2: new THREE.ConeGeometry(1.75, 2.4, 7),
+      cone3: new THREE.ConeGeometry(1.25, 2.1, 7),
+      cone4: new THREE.ConeGeometry(0.72, 1.6, 7),
+      post: new THREE.CylinderGeometry(0.09, 0.11, 1.2, 6),
+      rock: new THREE.DodecahedronGeometry(1, 1),
+      coin: new THREE.CylinderGeometry(0.42, 0.42, 0.12, 16),
+      nitro: new THREE.OctahedronGeometry(0.52, 0),
+      dust: new THREE.DodecahedronGeometry(0.2, 0),
+      rampDeck: new THREE.BoxGeometry(3.8, 0.26, 5.6),
+      rampLeg: new THREE.BoxGeometry(0.28, 1.55, 0.34),
+      rampSide: new THREE.BoxGeometry(0.16, 0.34, 5.6),
+    };
+  }
+
   init3D() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(BIOMES[0].fog, 0.0068);
+    this.scene.fog = new THREE.FogExp2(BIOMES[0].fog, 0.0062);
 
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 420);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -202,32 +268,31 @@ export class MxOffroadGame {
     this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(340, 24, 16), this.skyMat);
     this.scene.add(this.skyDome);
 
-    // Distant Mountain Silhouettes Ring
+    // Distant Layered Mountain Ridges
     this.horizonGroup = new THREE.Group();
     const peakMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95, flatShading: true });
-    for (let i = 0; i < 20; i++) {
-      const ang = (i / 20) * Math.PI * 2;
-      const dist = 240 + (i % 3) * 20;
-      const h = 42 + (i % 4) * 22;
-      const w = 48 + (i % 3) * 16;
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2;
+      const dist = 235 + (i % 3) * 24;
+      const h = 44 + (i % 4) * 20;
+      const w = 52 + (i % 3) * 18;
       const peak = new THREE.Mesh(new THREE.ConeGeometry(w, h, 5), peakMat);
-      peak.position.set(Math.cos(ang) * dist, h * 0.28 - 10, Math.sin(ang) * dist);
+      peak.position.set(Math.cos(ang) * dist, h * 0.25 - 12, Math.sin(ang) * dist);
       peak.rotation.y = i * 0.7;
       this.horizonGroup.add(peak);
     }
     this.scene.add(this.horizonGroup);
 
-    // Lighting
     const hemi = new THREE.HemisphereLight(0xffe6cc, 0x263238, 0.95);
     this.scene.add(hemi);
 
     this.sunLight = new THREE.DirectionalLight(0xffcf87, 2.2);
     this.sunLight.position.set(35, 60, 25);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 5;
-    this.sunLight.shadow.camera.far = 160;
-    const sc = 36;
+    this.sunLight.shadow.camera.far = 150;
+    const sc = 34;
     this.sunLight.shadow.camera.left = -sc;
     this.sunLight.shadow.camera.right = sc;
     this.sunLight.shadow.camera.top = sc;
@@ -238,12 +303,12 @@ export class MxOffroadGame {
     // Soft Glowing Sun + Halo
     this.sunGroup = new THREE.Group();
     this.sunCore = new THREE.Mesh(
-      new THREE.SphereGeometry(9, 20, 20),
+      new THREE.SphereGeometry(8.5, 20, 20),
       new THREE.MeshBasicMaterial({ color: 0xfff3d1, fog: false })
     );
     this.sunHalo = new THREE.Mesh(
-      new THREE.SphereGeometry(16, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.25, fog: false })
+      new THREE.SphereGeometry(17, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.24, fog: false })
     );
     this.sunGroup.add(this.sunCore, this.sunHalo);
     this.scene.add(this.sunGroup);
@@ -265,14 +330,14 @@ export class MxOffroadGame {
     const makeWheel = (zPos) => {
       const wg = new THREE.Group();
       wg.position.set(0, 0.44, zPos);
-      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.125, 12, 26), tireMat);
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.125, 12, 24), tireMat);
       tire.rotation.y = Math.PI / 2;
       tire.castShadow = true;
       wg.add(tire);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 8, 20), rimMat);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 8, 18), rimMat);
       rim.rotation.y = Math.PI / 2;
       wg.add(rim);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), metalMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 10), metalMat);
       hub.rotation.z = Math.PI / 2;
       wg.add(hub);
       for (let s = 0; s < 6; s++) {
@@ -280,7 +345,7 @@ export class MxOffroadGame {
         sp.rotation.x = (s / 6) * Math.PI;
         wg.add(sp);
       }
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16), metalMat);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 14), metalMat);
       disc.rotation.z = Math.PI / 2;
       disc.position.x = 0.09;
       wg.add(disc);
@@ -291,13 +356,11 @@ export class MxOffroadGame {
     this.rearWheel = makeWheel(0.86);
     this.bikeGroup.add(this.frontWheel, this.rearWheel);
 
-    // Swingarm & Mono-shock
     const swing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.78), metalMat);
     swing.position.set(0, 0.48, 0.48);
     swing.rotation.x = -0.15;
     this.bikeGroup.add(swing);
 
-    // Engine & Exhaust Pipe
     const engine = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.44), metalMat);
     engine.position.set(0, 0.56, 0.08);
     engine.castShadow = true;
@@ -308,7 +371,6 @@ export class MxOffroadGame {
     muffler.position.set(0.19, 0.72, 0.74);
     this.bikeGroup.add(muffler);
 
-    // Sculpted Tank + Radiator Shrouds + Tail
     const tank = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.56), frameMat);
     tank.position.set(0, 0.94, -0.26);
     tank.rotation.x = 0.22;
@@ -333,7 +395,6 @@ export class MxOffroadGame {
     tailFender.rotation.x = -0.22;
     this.bikeGroup.add(tailFender);
 
-    // Dual Inverted Front Forks + High Fender
     for (const sx of [-0.14, 0.14]) {
       const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.54, 10), goldMat);
       upper.position.set(sx, 1.0, -0.68);
@@ -349,7 +410,6 @@ export class MxOffroadGame {
     frontFender.rotation.x = 0.12;
     this.bikeGroup.add(frontFender);
 
-    // Handlebars + Grips
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.84, 8), metalMat);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, 1.24, -0.58);
@@ -362,13 +422,11 @@ export class MxOffroadGame {
       this.bikeGroup.add(grip);
     }
 
-    // Number plate + LED headlight
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.07), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     plate.position.set(0, 1.12, -0.72);
     plate.rotation.x = -0.28;
     this.bikeGroup.add(plate);
 
-    // Nitro Flame
     this.flameMesh = new THREE.Mesh(
       new THREE.ConeGeometry(0.11, 0.62, 10),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
@@ -396,7 +454,6 @@ export class MxOffroadGame {
     chest.rotation.x = 0.44;
     this.riderGroup.add(chest);
 
-    // Arms reaching handlebars
     for (const sx of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.58, 8), jerseyMat);
       arm.position.set(sx * 0.28, 1.4, -0.26);
@@ -415,7 +472,6 @@ export class MxOffroadGame {
       this.riderGroup.add(boot);
     }
 
-    // MX Helmet + Peak + Goggles
     const helmet = new THREE.Mesh(
       new THREE.SphereGeometry(0.22, 16, 16),
       new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.35, roughness: 0.25 })
@@ -449,7 +505,6 @@ export class MxOffroadGame {
     const undulation = Math.sin(z * 0.042) * 1.45 + Math.cos(z * 0.085) * 0.5;
     const cx = this.getTrailCenterX(z);
     const dx = Math.abs(x - cx);
-    // Smooth natural valley walls instead of boxy steps
     let bank = 0;
     if (dx > TRAIL_HALF_W) {
       const t = Math.min(1, (dx - TRAIL_HALF_W) / 14);
@@ -461,7 +516,10 @@ export class MxOffroadGame {
   }
 
   clearWorld() {
-    for (const m of this.segments) this.scene.remove(m);
+    for (const m of this.segments) {
+      this.scene.remove(m);
+      m.geometry?.dispose();
+    }
     for (const r of this.ramps) this.scene.remove(r.mesh);
     for (const o of this.obstacles) this.scene.remove(o.mesh);
     for (const p of this.pickups) this.scene.remove(p.mesh);
@@ -489,6 +547,7 @@ export class MxOffroadGame {
     this.lives = 3;
     this.nitro = 100;
     this.invulnTimer = 1.0;
+    this.launchedRamp = null;
 
     this.bikeZ = 0;
     this.bikeX = this.getTrailCenterX(0);
@@ -503,36 +562,32 @@ export class MxOffroadGame {
     this.grounded = true;
 
     const biome = BIOMES[(stage - 1) % BIOMES.length];
-    this.scene.fog = new THREE.FogExp2(biome.fog, 0.0068);
+    this.scene.fog = new THREE.FogExp2(biome.fog, 0.0062);
     this.skyMat.map = createSkyTexture(biome);
     this.skyMat.needsUpdate = true;
     this.sunHalo.material.color.setHex(biome.sunColor);
 
     this.clearWorld();
     this.nextSpawnZ = 18;
-    this.buildTrailAhead(-280);
+    this.buildTrailAhead(-240);
     this.emitHud();
   }
 
   makePineTree(scale = 1) {
     const tree = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.92 });
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.88, flatShading: true });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85, flatShading: true });
-
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 2.8, 7), trunkMat);
+    const trunk = new THREE.Mesh(this.sharedGeos.trunk, this.sharedMats.trunk);
     trunk.position.y = 1.4;
     trunk.castShadow = true;
     tree.add(trunk);
 
     const tiers = [
-      { y: 3.1, r: 2.2, h: 2.7, mat: leafMat1 },
-      { y: 4.5, r: 1.75, h: 2.4, mat: leafMat2 },
-      { y: 5.8, r: 1.25, h: 2.1, mat: leafMat1 },
-      { y: 6.9, r: 0.72, h: 1.6, mat: leafMat2 },
+      { y: 3.1, geo: this.sharedGeos.cone1, mat: this.sharedMats.leaf1 },
+      { y: 4.5, geo: this.sharedGeos.cone2, mat: this.sharedMats.leaf2 },
+      { y: 5.8, geo: this.sharedGeos.cone3, mat: this.sharedMats.leaf1 },
+      { y: 6.9, geo: this.sharedGeos.cone4, mat: this.sharedMats.leaf2 },
     ];
     for (const t of tiers) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), t.mat);
+      const cone = new THREE.Mesh(t.geo, t.mat);
       cone.position.y = t.y;
       cone.rotation.y = Math.random() * Math.PI;
       cone.castShadow = true;
@@ -545,32 +600,15 @@ export class MxOffroadGame {
   buildTrailAhead(targetZ) {
     const biome = BIOMES[(this.stage - 1) % BIOMES.length];
     const dirtCol = new THREE.Color(biome.dirt);
+    const rutCol = new THREE.Color(biome.rut);
     const grassCol = new THREE.Color(biome.grass);
     const rockCol = new THREE.Color(biome.rock);
-
-    const terrainMat = new THREE.MeshStandardMaterial({
-      map: this.dirtTex,
-      vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.03,
-    });
-    const rampMat = new THREE.MeshStandardMaterial({ map: this.rampTex, roughness: 0.72 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.88 });
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, flatShading: true });
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xb45309,
-      emissiveIntensity: 0.4,
-      metalness: 0.85,
-      roughness: 0.18,
-    });
 
     while (this.nextSpawnZ > targetZ) {
       const z1 = this.nextSpawnZ;
       const z2 = z1 - SEG_LEN;
       const midZ = (z1 + z2) / 2;
 
-      // Continuous vertex-colored valley mesh
       const geo = new THREE.PlaneGeometry(TERRAIN_HALF_W * 2, SEG_LEN + 0.5, X_COLS, 2);
       geo.rotateX(-Math.PI / 2);
       const pos = geo.attributes.position;
@@ -587,10 +625,12 @@ export class MxOffroadGame {
         pos.setXYZ(i, wx, wy, wz);
 
         const distFromTrail = Math.abs(lx);
-        if (distFromTrail < TRAIL_HALF_W * 0.9) {
+        if (distFromTrail < 2.2) {
+          cTmp.copy(rutCol).lerp(dirtCol, distFromTrail / 2.2);
+        } else if (distFromTrail < TRAIL_HALF_W * 0.92) {
           cTmp.copy(dirtCol);
         } else if (distFromTrail < TRAIL_HALF_W + 7) {
-          const blend = (distFromTrail - TRAIL_HALF_W * 0.9) / (7 + TRAIL_HALF_W * 0.1);
+          const blend = (distFromTrail - TRAIL_HALF_W * 0.92) / (7 + TRAIL_HALF_W * 0.08);
           cTmp.copy(dirtCol).lerp(grassCol, Math.min(1, blend));
         } else {
           const blend = Math.min(1, (distFromTrail - (TRAIL_HALF_W + 7)) / 10);
@@ -603,7 +643,7 @@ export class MxOffroadGame {
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
 
-      const segMesh = new THREE.Mesh(geo, terrainMat);
+      const segMesh = new THREE.Mesh(geo, this.sharedMats.terrain);
       segMesh.receiveShadow = true;
       segMesh.userData.zCenter = midZ;
       this.scene.add(segMesh);
@@ -612,82 +652,95 @@ export class MxOffroadGame {
       // Trailside layered pine trees + wooden posts
       const cx = this.getTrailCenterX(midZ);
       for (const side of [-1, 1]) {
-        if (Math.random() < 0.85) {
-          const tx = cx + side * (TRAIL_HALF_W + 3.8 + Math.random() * 14);
+        if (Math.random() < 0.8) {
+          const tx = cx + side * (TRAIL_HALF_W + 4.2 + Math.random() * 14);
           const ty = this.getGroundY(tx, midZ);
           const tree = this.makePineTree(0.85 + Math.random() * 0.65);
           tree.position.set(tx, ty - 0.3, midZ + (Math.random() - 0.5) * 6);
           this.scene.add(tree);
           this.scenery.push(tree);
         }
-        if (Math.random() < 0.32) {
-          const px = cx + side * (TRAIL_HALF_W + 0.6);
+        if (Math.random() < 0.28) {
+          const px = cx + side * (TRAIL_HALF_W + 0.5);
           const py = this.getGroundY(px, midZ);
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.35, 6), woodMat);
-          post.position.set(px, py + 0.6, midZ);
+          const post = new THREE.Mesh(this.sharedGeos.post, this.sharedMats.wood);
+          post.position.set(px, py + 0.55, midZ);
           post.castShadow = true;
           this.scene.add(post);
           this.scenery.push(post);
         }
       }
 
-      // Gameplay features ahead of spawn
       if (z2 < -35 && (this.mode === 'free' || -z2 < this.targetDistance - 35)) {
         const rollFeature = Math.random();
         if (rollFeature < 0.24) {
-          // Wooden Stunt Ramp with support beams
-          const rx = cx + (Math.random() - 0.5) * 5.2;
+          // Proper upward-sloping Kicker Ramp (+X rotation = +0.28 raises the -Z launch lip!)
+          const rx = cx + (Math.random() - 0.5) * 4.8;
           const ry = this.getGroundY(rx, midZ);
           const rampGroup = new THREE.Group();
-          const deck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.28, 5.4), rampMat);
+
+          const deck = new THREE.Mesh(this.sharedGeos.rampDeck, this.sharedMats.rampDeck);
           deck.position.set(0, 0.72, 0);
-          deck.rotation.x = -0.34;
+          deck.rotation.x = 0.28; // +Z (entry) low on ground, -Z (lip) high in air!
           deck.castShadow = true;
           deck.receiveShadow = true;
           rampGroup.add(deck);
 
-          for (const bx of [-1.6, 1.6]) {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.55, 0.35), woodMat);
-            leg.position.set(bx, 0.75, -2.1);
+          for (const bx of [-1.75, 1.75]) {
+            const side = new THREE.Mesh(this.sharedGeos.rampSide, this.sharedMats.wood);
+            side.position.set(bx, 0.76, 0);
+            side.rotation.x = 0.28;
+            rampGroup.add(side);
+
+            // Support posts tucked cleanly UNDER the far launch lip
+            const leg = new THREE.Mesh(this.sharedGeos.rampLeg, this.sharedMats.wood);
+            leg.position.set(bx * 0.85, 0.62, -2.25);
             leg.castShadow = true;
             rampGroup.add(leg);
           }
+
           rampGroup.position.set(rx, ry, midZ);
           this.scene.add(rampGroup);
-          this.ramps.push({ mesh: rampGroup, x: rx, z: midZ, w: 3.8, len: 5.4, boostY: 13.8 + this.stage * 0.4 });
+          this.ramps.push({ mesh: rampGroup, x: rx, z: midZ, w: 3.8, len: 5.6, boostY: 13.2 + this.stage * 0.4 });
 
           for (let c = 0; c < 3; c++) {
             const cz = midZ - 4.5 - c * 3.5;
-            const cy = this.getGroundY(rx, cz) + 2.6 + Math.sin((c / 2) * Math.PI) * 2.2;
-            const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 16), coinMat);
+            const cy = this.getGroundY(rx, cz) + 2.8 + Math.sin((c / 2) * Math.PI) * 2.3;
+            const coin = new THREE.Mesh(this.sharedGeos.coin, this.sharedMats.coin);
             coin.rotation.z = Math.PI / 2;
             coin.position.set(rx, cy, cz);
             this.scene.add(coin);
             this.pickups.push({ mesh: coin, x: rx, y: cy, z: cz, type: 'coin', taken: false });
           }
         } else if (rollFeature < 0.48) {
-          // Natural Boulder Cluster
-          const ox = cx + (Math.random() - 0.5) * (TRAIL_HALF_W * 1.35);
+          // Multi-rock Boulder Cluster
+          const ox = cx + (Math.random() - 0.5) * (TRAIL_HALF_W * 1.3);
           const oy = this.getGroundY(ox, midZ);
-          const rad = 0.85 + Math.random() * 0.42;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), rockMat);
-          rock.scale.set(1.15, 0.85, 1.0);
-          rock.position.set(ox, oy + rad * 0.55, midZ);
-          rock.rotation.set(Math.random() * 2, Math.random() * 2, 0);
-          rock.castShadow = true;
-          rock.receiveShadow = true;
-          this.scene.add(rock);
-          this.obstacles.push({ mesh: rock, x: ox, y: oy + rad * 0.55, z: midZ, r: rad * 0.88, hit: false });
+          const rad = 0.85 + Math.random() * 0.35;
+          const cluster = new THREE.Group();
+          const mainRock = new THREE.Mesh(this.sharedGeos.rock, this.sharedMats.rock);
+          mainRock.scale.set(rad * 1.15, rad * 0.85, rad);
+          mainRock.rotation.set(Math.random() * 2, Math.random() * 2, 0);
+          mainRock.castShadow = true;
+          mainRock.receiveShadow = true;
+          cluster.add(mainRock);
+
+          const subRock = new THREE.Mesh(this.sharedGeos.rock, this.sharedMats.rockDark);
+          subRock.scale.set(rad * 0.65, rad * 0.55, rad * 0.65);
+          subRock.position.set(rad * 0.65, -rad * 0.25, rad * 0.2);
+          subRock.castShadow = true;
+          cluster.add(subRock);
+
+          cluster.position.set(ox, oy + rad * 0.52, midZ);
+          this.scene.add(cluster);
+          this.obstacles.push({ mesh: cluster, x: ox, y: oy + rad * 0.52, z: midZ, r: rad * 0.88, hit: false });
         } else if (rollFeature < 0.74) {
           const px = cx + (Math.random() - 0.5) * 6.5;
           const py = this.getGroundY(px, midZ) + 0.85;
           const isNitro = Math.random() < 0.26;
           const mesh = isNitro
-            ? new THREE.Mesh(
-                new THREE.OctahedronGeometry(0.55, 0),
-                new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75, metalness: 0.6 })
-              )
-            : new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 16), coinMat);
+            ? new THREE.Mesh(this.sharedGeos.nitro, this.sharedMats.nitro)
+            : new THREE.Mesh(this.sharedGeos.coin, this.sharedMats.coin);
           if (!isNitro) mesh.rotation.z = Math.PI / 2;
           mesh.position.set(px, py, midZ);
           this.scene.add(mesh);
@@ -721,7 +774,11 @@ export class MxOffroadGame {
 
     const cutoff = this.bikeZ + 45;
     this.segments = this.segments.filter((m) => {
-      if ((m.userData?.zCenter ?? m.position.z) > cutoff) { this.scene.remove(m); return false; }
+      if ((m.userData?.zCenter ?? m.position.z) > cutoff) {
+        this.scene.remove(m);
+        m.geometry?.dispose();
+        return false;
+      }
       return true;
     });
     this.scenery = this.scenery.filter((m) => {
@@ -746,14 +803,12 @@ export class MxOffroadGame {
     if (key in this.keys) this.keys[key] = !!val;
   }
 
-  spawnDust(x, y, z, color = 0x9a7b56) {
-    const m = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.18 + Math.random() * 0.12, 0),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6 })
-    );
+  spawnDust(x, y, z, isCrash = false) {
+    if (this.particles.length > 35) return;
+    const m = new THREE.Mesh(this.sharedGeos.dust, isCrash ? this.sharedMats.crashDust : this.sharedMats.dust);
     m.position.set(x + (Math.random() - 0.5) * 0.4, y + 0.2, z + 0.9);
     this.scene.add(m);
-    this.particles.push({ mesh: m, vy: 1.4 + Math.random() * 2, life: 0.45 });
+    this.particles.push({ mesh: m, vy: 1.4 + Math.random() * 2, life: 0.42 });
   }
 
   emitHud() {
@@ -782,7 +837,7 @@ export class MxOffroadGame {
     this.airPitchAccum = 0;
     this.invulnTimer = 2.0;
 
-    for (let i = 0; i < 12; i++) this.spawnDust(this.bikeX, this.bikeY, this.bikeZ, 0xef4444);
+    for (let i = 0; i < 10; i++) this.spawnDust(this.bikeX, this.bikeY, this.bikeZ, true);
 
     if (this.lives <= 0) {
       this.running = false;
@@ -839,19 +894,21 @@ export class MxOffroadGame {
     this.distance = Math.max(0, -this.bikeZ);
     this.score += this.speed * dt * 0.8;
 
-    this.buildTrailAhead(this.bikeZ - 260);
+    this.buildTrailAhead(this.bikeZ - 240);
 
     const groundY = this.getGroundY(this.bikeX, this.bikeZ);
     let onRamp = false;
     for (const r of this.ramps) {
-      if (Math.abs(this.bikeX - r.x) < r.w * 0.55 && Math.abs(this.bikeZ - r.z) < r.len * 0.55) {
-        const prog = (r.z + r.len * 0.5 - this.bikeZ) / r.len;
-        const rampY = this.getGroundY(r.x, r.z) + Math.max(0, prog) * 1.75;
-        if (this.bikeY <= rampY + 0.65) {
+      if (Math.abs(this.bikeX - r.x) < r.w * 0.55 && Math.abs(this.bikeZ - r.z) < r.len * 0.52) {
+        const prog = Math.max(0, Math.min(1, (r.z + r.len * 0.5 - this.bikeZ) / r.len));
+        const rampY = this.getGroundY(r.x, r.z) + prog * 1.55;
+        if (this.bikeY <= rampY + 0.7 && this.launchedRamp !== r) {
           this.bikeY = rampY;
+          this.pitch = 0.28;
           onRamp = true;
-          if (prog > 0.78 && this.vy < r.boostY * 0.6) {
-            this.vy = r.boostY;
+          if (prog > 0.82) {
+            this.launchedRamp = r;
+            this.vy = Math.max(11.5, r.boostY * 0.72 + this.speed * 0.16);
             this.grounded = false;
             sound.boost();
           }
@@ -862,7 +919,7 @@ export class MxOffroadGame {
     if (!onRamp) {
       if (this.bikeY > groundY + 0.08 || this.vy > 0.5) {
         this.grounded = false;
-        this.vy -= 26 * dt;
+        this.vy -= 25 * dt;
         this.bikeY += this.vy * dt;
 
         if (this.keys.up) {
@@ -890,7 +947,7 @@ export class MxOffroadGame {
             sound.score();
             this.callbacks.onNotice?.(`🔥 ${completedFlips > 1 ? `${completedFlips}x ` : ''}STUNT FLIP! +${bonus} pts!`);
           }
-          for (let i = 0; i < 5; i++) this.spawnDust(this.bikeX, groundY, this.bikeZ);
+          for (let i = 0; i < 4; i++) this.spawnDust(this.bikeX, groundY, this.bikeZ);
         }
         this.bikeY = groundY;
         this.vy = 0;
@@ -911,7 +968,7 @@ export class MxOffroadGame {
     this.frontWheel.rotation.x = this.wheelSpin;
     this.rearWheel.rotation.x = this.wheelSpin;
 
-    if (this.grounded && Math.random() < 0.45) {
+    if (this.grounded && Math.random() < 0.35) {
       this.spawnDust(this.bikeX, this.bikeY, this.bikeZ);
     }
 
@@ -952,8 +1009,7 @@ export class MxOffroadGame {
       pt.life -= dt;
       if (pt.life <= 0) { this.scene.remove(pt.mesh); return false; }
       pt.mesh.position.y += pt.vy * dt;
-      pt.mesh.scale.multiplyScalar(1 + dt * 1.4);
-      pt.mesh.material.opacity = pt.life * 1.3;
+      pt.mesh.scale.multiplyScalar(1 + dt * 1.2);
       return true;
     });
 
@@ -1017,6 +1073,8 @@ export class MxOffroadGame {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.onResize);
     this.clearWorld();
+    Object.values(this.sharedMats || {}).forEach((m) => m.dispose?.());
+    Object.values(this.sharedGeos || {}).forEach((g) => g.dispose?.());
     if (this.renderer) {
       this.renderer.dispose();
       if (this.renderer.domElement.parentNode) {
