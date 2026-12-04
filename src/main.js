@@ -2120,6 +2120,8 @@ function openMxMenu() {
         const promptEl = document.getElementById('mx-start-prompt');
         if (promptEl) promptEl.classList.toggle('hidden', !s.waitingStart);
         document.getElementById('mx-stage').textContent = s.mode === 'free' ? 'FREE' : s.stage;
+        const posEl = document.getElementById('mx-pos');
+        if (posEl) posEl.textContent = `${s.rank || 1}/${s.totalRacers || 5}`;
         document.getElementById('mx-speed').textContent = `${s.speed} KM/H`;
         document.getElementById('mx-pct').textContent = s.mode === 'free' ? `${s.distance}m` : `${s.pct}%`;
         document.getElementById('mx-flips').textContent = s.flips;

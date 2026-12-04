@@ -212,6 +212,7 @@ export class MxOffroadGame {
     this.pickups = [];
     this.scenery = [];
     this.particles = [];
+    this.rivals = [];
     this.finishGate = null;
 
     this.lastTime = performance.now();
@@ -366,12 +367,22 @@ export class MxOffroadGame {
   }
 
   buildBike() {
-    this.bikeGroup = new THREE.Group();
+    const p = this.createBikeMesh(0xef4444, 0x0369a1, 0xea580c);
+    this.bikeGroup = p.group;
+    this.frontWheel = p.frontWheel;
+    this.rearWheel = p.rearWheel;
+    this.flameMesh = p.flameMesh;
+    this.riderGroup = p.riderGroup;
+    this.scene.add(this.bikeGroup);
+  }
+
+  createBikeMesh(bikeColor = 0xef4444, jerseyColor = 0x0369a1, helmetColor = 0xea580c) {
+    const group = new THREE.Group();
 
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.92 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.25 });
     const spokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.35, roughness: 0.3 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: bikeColor, metalness: 0.35, roughness: 0.3 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.2 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.22 });
     const seatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
@@ -401,30 +412,30 @@ export class MxOffroadGame {
       return wg;
     };
 
-    this.frontWheel = makeWheel(-0.92);
-    this.rearWheel = makeWheel(0.86);
-    this.bikeGroup.add(this.frontWheel, this.rearWheel);
+    const frontWheel = makeWheel(-0.92);
+    const rearWheel = makeWheel(0.86);
+    group.add(frontWheel, rearWheel);
 
     const swing = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.78), metalMat);
     swing.position.set(0, 0.48, 0.48);
     swing.rotation.x = -0.15;
-    this.bikeGroup.add(swing);
+    group.add(swing);
 
     const engine = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.44), metalMat);
     engine.position.set(0, 0.56, 0.08);
     engine.castShadow = true;
-    this.bikeGroup.add(engine);
+    group.add(engine);
 
     const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.56, 10), metalMat);
     muffler.rotation.x = Math.PI / 2 - 0.18;
     muffler.position.set(0.19, 0.72, 0.74);
-    this.bikeGroup.add(muffler);
+    group.add(muffler);
 
     const tank = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.56), frameMat);
     tank.position.set(0, 0.94, -0.26);
     tank.rotation.x = 0.22;
     tank.castShadow = true;
-    this.bikeGroup.add(tank);
+    group.add(tank);
 
     const shroudL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.42), frameMat);
     shroudL.position.set(-0.21, 0.86, -0.34);
@@ -432,17 +443,17 @@ export class MxOffroadGame {
     const shroudR = shroudL.clone();
     shroudR.position.x = 0.21;
     shroudR.rotation.y = -0.14;
-    this.bikeGroup.add(shroudL, shroudR);
+    group.add(shroudL, shroudR);
 
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.68), seatMat);
     seat.position.set(0, 0.98, 0.22);
     seat.rotation.x = -0.06;
-    this.bikeGroup.add(seat);
+    group.add(seat);
 
     const tailFender = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.55), frameMat);
     tailFender.position.set(0, 0.96, 0.82);
     tailFender.rotation.x = -0.22;
-    this.bikeGroup.add(tailFender);
+    group.add(tailFender);
 
     for (const sx of [-0.14, 0.14]) {
       const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.54, 10), goldMat);
@@ -451,118 +462,115 @@ export class MxOffroadGame {
       const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.52, 10), metalMat);
       lower.position.set(sx, 0.66, -0.82);
       lower.rotation.x = 0.34;
-      this.bikeGroup.add(upper, lower);
+      group.add(upper, lower);
     }
 
     const frontFender = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.52), frameMat);
     frontFender.position.set(0, 0.96, -0.88);
     frontFender.rotation.x = 0.12;
-    this.bikeGroup.add(frontFender);
+    group.add(frontFender);
 
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.84, 8), metalMat);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, 1.24, -0.58);
-    this.bikeGroup.add(bar);
+    group.add(bar);
 
     for (const gx of [-0.38, 0.38]) {
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.16, 8), seatMat);
       grip.rotation.z = Math.PI / 2;
       grip.position.set(gx, 1.24, -0.58);
-      this.bikeGroup.add(grip);
+      group.add(grip);
     }
 
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.07), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     plate.position.set(0, 1.12, -0.72);
     plate.rotation.x = -0.28;
-    this.bikeGroup.add(plate);
+    group.add(plate);
 
-    this.flameMesh = new THREE.Mesh(
+    const flameMesh = new THREE.Mesh(
       new THREE.ConeGeometry(0.11, 0.62, 10),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
     );
-    this.flameMesh.rotation.x = Math.PI / 2;
-    this.flameMesh.position.set(0.19, 0.68, 1.25);
-    this.flameMesh.visible = false;
-    this.bikeGroup.add(this.flameMesh);
+    flameMesh.rotation.x = Math.PI / 2;
+    flameMesh.position.set(0.19, 0.68, 1.25);
+    flameMesh.visible = false;
+    group.add(flameMesh);
 
-    // Articulated Realistic Motocross Rider (rounded anatomical shapes)
-    this.riderGroup = new THREE.Group();
-    const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.68 });
+    const riderGroup = new THREE.Group();
+    const jerseyMat = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.68 });
     const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
     const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
     const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.82 });
     const bootMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5 });
 
-    // Rounded Torso + Shoulders + Racing Spine Guard
     const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.34, 8, 14), jerseyMat);
     torso.scale.set(1.18, 1.0, 0.72);
     torso.position.set(0, 1.38, 0.08);
     torso.rotation.x = 0.52;
     torso.castShadow = true;
-    this.riderGroup.add(torso);
+    riderGroup.add(torso);
 
     const spinePad = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.26, 6, 12), armorMat);
     spinePad.scale.set(1.05, 1.0, 0.45);
     spinePad.position.set(0, 1.42, 0.17);
     spinePad.rotation.x = 0.52;
-    this.riderGroup.add(spinePad);
+    riderGroup.add(spinePad);
 
     const raceStripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.03), stripeMat);
     raceStripe.position.set(0, 1.42, 0.22);
     raceStripe.rotation.x = 0.52;
-    this.riderGroup.add(raceStripe);
+    riderGroup.add(raceStripe);
 
     for (const sx of [-1, 1]) {
       const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), armorMat);
       shoulder.position.set(sx * 0.23, 1.54, -0.05);
-      this.riderGroup.add(shoulder);
+      riderGroup.add(shoulder);
 
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.44, 6, 10), jerseyMat);
       arm.position.set(sx * 0.29, 1.38, -0.3);
       arm.rotation.x = 1.12;
       arm.rotation.z = -sx * 0.2;
       arm.castShadow = true;
-      this.riderGroup.add(arm);
+      riderGroup.add(arm);
 
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.28, 6, 10), pantsMat);
       thigh.position.set(sx * 0.19, 1.04, 0.08);
       thigh.rotation.x = -0.58;
-      this.riderGroup.add(thigh);
+      riderGroup.add(thigh);
 
       const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 6, 10), bootMat);
       shin.position.set(sx * 0.2, 0.72, 0.12);
       shin.rotation.x = 0.18;
-      this.riderGroup.add(shin);
+      riderGroup.add(shin);
     }
 
-    // Full-Face MX Helmet with Chin Bar, Peak & Tinted Goggles
     const helmet = new THREE.Mesh(
       new THREE.SphereGeometry(0.21, 18, 18),
-      new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.4, roughness: 0.22 })
+      new THREE.MeshStandardMaterial({ color: helmetColor, metalness: 0.4, roughness: 0.22 })
     );
     helmet.scale.set(0.95, 1.02, 1.08);
     helmet.position.set(0, 1.76, -0.17);
     helmet.castShadow = true;
-    this.riderGroup.add(helmet);
+    riderGroup.add(helmet);
 
     const chinBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.16), armorMat);
     chinBar.position.set(0, 1.67, -0.32);
-    this.riderGroup.add(chinBar);
+    riderGroup.add(chinBar);
 
     const peak = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.035, 0.22), armorMat);
     peak.position.set(0, 1.9, -0.34);
     peak.rotation.x = 0.18;
-    this.riderGroup.add(peak);
+    riderGroup.add(peak);
 
     const goggles = new THREE.Mesh(
       new THREE.BoxGeometry(0.3, 0.085, 0.12),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.92, roughness: 0.08 })
     );
     goggles.position.set(0, 1.77, -0.33);
-    this.riderGroup.add(goggles);
+    riderGroup.add(goggles);
 
-    this.bikeGroup.add(this.riderGroup);
-    this.scene.add(this.bikeGroup);
+    group.add(riderGroup);
+    return { group, frontWheel, rearWheel, flameMesh, riderGroup };
   }
 
   getTrailCenterX(z) {
@@ -594,6 +602,7 @@ export class MxOffroadGame {
     for (const p of this.pickups) this.scene.remove(p.mesh);
     for (const s of this.scenery) this.scene.remove(s);
     for (const pt of this.particles) this.scene.remove(pt.mesh);
+    for (const rv of this.rivals) this.scene.remove(rv.mesh.group);
     if (this.finishGate) { this.scene.remove(this.finishGate); this.finishGate = null; }
     this.segments = [];
     this.ramps = [];
@@ -601,6 +610,41 @@ export class MxOffroadGame {
     this.pickups = [];
     this.scenery = [];
     this.particles = [];
+    this.rivals = [];
+  }
+
+  spawnRivals() {
+    const configs = [
+      { name: 'Rex', bike: 0x22c55e, jersey: 0x111827, helmet: 0x84cc16, lane: -4.2, zOff: -1.4, baseSpd: 29.5 },
+      { name: 'Blaze', bike: 0xeab308, jersey: 0xb91c1c, helmet: 0xfacc15, lane: -1.9, zOff: -0.4, baseSpd: 31.0 },
+      { name: 'Nova', bike: 0xa855f7, jersey: 0xf8fafc, helmet: 0x38bdf8, lane: 2.1, zOff: -0.6, baseSpd: 32.2 },
+      { name: 'Viper', bike: 0x06b6d4, jersey: 0xea580c, helmet: 0xf1f5f9, lane: 4.3, zOff: -1.6, baseSpd: 30.4 },
+    ];
+    for (const cfg of configs) {
+      const mesh = this.createBikeMesh(cfg.bike, cfg.jersey, cfg.helmet);
+      const rz = cfg.zOff;
+      const rx = this.getTrailCenterX(rz) + cfg.lane;
+      const ry = this.getGroundY(rx, rz);
+      mesh.group.position.set(rx, ry, rz);
+      mesh.group.rotation.set(-0.06, 0, 0);
+      this.scene.add(mesh.group);
+      this.rivals.push({
+        ...cfg,
+        mesh,
+        x: rx,
+        y: ry,
+        z: rz,
+        vy: 0,
+        speed: 0,
+        targetLane: cfg.lane,
+        roll: 0,
+        pitch: -0.06,
+        wheelSpin: 0,
+        grounded: true,
+        launchedRamp: null,
+        pacePhase: Math.random() * Math.PI * 2,
+      });
+    }
   }
 
   startMatch(mode = 'career', stage = 1) {
@@ -649,6 +693,7 @@ export class MxOffroadGame {
     this.clearWorld();
     this.nextSpawnZ = 18;
     this.buildTrailAhead(-240);
+    this.spawnRivals();
     this.bikeGroup.position.set(this.bikeX, this.bikeY, this.bikeZ);
     this.bikeGroup.rotation.set(this.pitch, this.yaw, this.roll);
     this.emitHud();
@@ -910,9 +955,19 @@ export class MxOffroadGame {
     this.particles.push({ mesh: m, vy: 1.4 + Math.random() * 2, life: 0.42 });
   }
 
+  getRaceRank() {
+    let ahead = 0;
+    for (const rv of this.rivals) {
+      if (rv.z < this.bikeZ) ahead++;
+    }
+    return 1 + ahead;
+  }
+
   emitHud() {
     this.callbacks.onHudUpdate?.({
       waitingStart: this.waitingForInput,
+      rank: this.getRaceRank(),
+      totalRacers: 1 + this.rivals.length,
       speed: Math.round(this.speed * 3.4),
       distance: Math.round(this.distance),
       targetDistance: this.targetDistance,
@@ -955,6 +1010,78 @@ export class MxOffroadGame {
 
     if (this.lives > 0) {
       this.callbacks.onNotice?.(`💥 Wipeout! ${this.lives} ${this.lives === 1 ? 'life' : 'lives'} left!`);
+    }
+  }
+
+  updateRivals(dt) {
+    for (const rv of this.rivals) {
+      rv.pacePhase += dt * 1.4;
+      const distGap = this.bikeZ - rv.z; // positive if player is behind rival
+      const rubberBand = Math.max(-4.5, Math.min(5.5, -distGap * 0.08));
+      const targetSpd = rv.baseSpd + this.stage * 0.9 + Math.sin(rv.pacePhase) * 2.4 + rubberBand;
+      rv.speed += (targetSpd - rv.speed) * Math.min(1, dt * 3.5);
+
+      // Avoid boulders ahead
+      let avoidOffset = 0;
+      for (const o of this.obstacles) {
+        if (!o.hit && o.z < rv.z && rv.z - o.z < 14 && Math.abs(o.x - rv.x) < 2.2) {
+          avoidOffset = o.x > rv.x ? -2.4 : 2.4;
+          break;
+        }
+      }
+
+      const desiredX = this.getTrailCenterX(rv.z) + rv.targetLane + avoidOffset;
+      const dx = desiredX - rv.x;
+      rv.x += Math.max(-10, Math.min(10, dx * 3.2)) * dt;
+      rv.z -= rv.speed * dt;
+
+      const gy = this.getGroundY(rv.x, rv.z);
+      let onRamp = false;
+      for (const r of this.ramps) {
+        if (Math.abs(rv.x - r.x) < r.w * 0.55 && Math.abs(rv.z - r.z) < r.len * 0.52) {
+          const prog = Math.max(0, Math.min(1, (r.z + r.len * 0.5 - rv.z) / r.len));
+          const rampY = this.getGroundY(r.x, r.z) + prog * 1.55;
+          if (rv.y <= rampY + 0.7 && rv.launchedRamp !== r) {
+            rv.y = rampY;
+            rv.pitch = 0.28;
+            onRamp = true;
+            if (prog > 0.82) {
+              rv.launchedRamp = r;
+              rv.vy = Math.max(10.5, r.boostY * 0.68 + rv.speed * 0.14);
+              rv.grounded = false;
+            }
+          }
+        }
+      }
+
+      if (!onRamp) {
+        if (rv.y > gy + 0.08 || rv.vy > 0.5) {
+          rv.grounded = false;
+          rv.vy -= 25 * dt;
+          rv.y += rv.vy * dt;
+        }
+        if (rv.y <= gy) {
+          rv.y = gy;
+          rv.vy = 0;
+          rv.grounded = true;
+          rv.pitch += (-0.12 - rv.pitch) * Math.min(1, dt * 10);
+        }
+      }
+
+      rv.roll += (-Math.max(-1, Math.min(1, dx * 0.35)) * 0.35 - rv.roll) * Math.min(1, dt * 8);
+      rv.wheelSpin -= rv.speed * dt * 2.3;
+      rv.mesh.frontWheel.rotation.x = rv.wheelSpin;
+      rv.mesh.rearWheel.rotation.x = rv.wheelSpin;
+      rv.mesh.group.position.set(rv.x, rv.y, rv.z);
+      rv.mesh.group.rotation.set(rv.pitch, 0, rv.roll);
+
+      // Gentle side-by-side bump with player
+      if (this.crashTimer <= 0 && Math.abs(rv.z - this.bikeZ) < 1.8 && Math.abs(rv.x - this.bikeX) < 1.05 && Math.abs(rv.y - this.bikeY) < 1.4) {
+        const push = this.bikeX < rv.x ? -1 : 1;
+        this.bikeX += push * 0.45;
+        rv.x -= push * 0.45;
+        this.vx += push * 3.5;
+      }
     }
   }
 
@@ -1045,11 +1172,14 @@ export class MxOffroadGame {
         this.yaw = 0;
         this.invulnTimer = 1.6;
       }
+      this.updateRivals(dt);
       this.emitHud();
       return;
     }
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+
+    this.updateRivals(dt);
 
     const wantBoost = this.keys.boost && this.nitro > 4;
     this.boosting = wantBoost;
@@ -1208,10 +1338,13 @@ export class MxOffroadGame {
     if (this.mode === 'career' && this.distance >= this.targetDistance) {
       this.running = false;
       sound.win();
+      const rank = this.getRaceRank();
+      const rankBonus = (6 - rank) * 150;
+      const ord = rank === 1 ? '1st' : rank === 2 ? '2nd' : rank === 3 ? '3rd' : `${rank}th`;
       this.callbacks.onGameOver?.({
         won: true,
-        reason: `Stage ${this.stage} Complete!`,
-        score: Math.round(this.score + this.lives * 200),
+        reason: `Stage ${this.stage} Complete! Finished ${ord} / 5 🏆`,
+        score: Math.round(this.score + this.lives * 200 + rankBonus),
         distance: Math.round(this.distance),
         flips: this.flips,
         coins: this.coins,
